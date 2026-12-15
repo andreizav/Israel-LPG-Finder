@@ -4,3 +4,4 @@
 
 | Дата | Коммит | Автор | Описание |
 | :--- | :--- | :--- | :--- |
+| 2026-12-16 | `99741b7` | Andrey Zavoznenko | chore(init): bootstrap Servel Standard constitution, queue bridge and context sync |
