@@ -88,3 +88,16 @@ functions/src/env.ts
 # Servel / Server Preview
 .servel_preview/
 .server_preview/
+
+# Zero-Seed & Standard Exclusions
+.env.*
+!.env.example
+*.pem
+*.key
+*cookies*
+*credentials*
+node_modules/
+dist/
+build/
+.venv/
+__pycache__/
