@@ -5,25 +5,25 @@ from fastapi.responses import FileResponse, JSONResponse
 import contextlib
 import os
 
-from database import engine, Base
+from database import engine
 from routers import router
+from services import prepare_schema
 
 @contextlib.asynccontextmanager
 async def lifespan(app: FastAPI):
-    # Create tables on startup
+    # Creates the table and adds columns that an older version did not have
     async with engine.begin() as conn:
-        await conn.run_sync(Base.metadata.create_all)
+        await prepare_schema(conn)
     yield
     # Cleanup on shutdown
     await engine.dispose()
 
 app = FastAPI(title="Israel LPG Finder API", lifespan=lifespan)
 
-# Allow CORS for Angular frontend
+# The site itself is same-origin; these are the dev server and the Capacitor app.
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],  # For dev. Change in production.
-    allow_credentials=True,
+    allow_origins=["http://localhost:3000", "http://localhost", "https://localhost", "capacitor://localhost"],
     allow_methods=["*"],
     allow_headers=["*"],
 )

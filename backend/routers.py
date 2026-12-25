@@ -1,65 +1,88 @@
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
+from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.future import select
-from typing import List
 
+import schemas
 from database import get_db
-import models, schemas
+from importer import MAX_FILE_BYTES, ImportFileError, parse_file
+from models import Station
+from services import bundled_stations, merge_stations
 
 router = APIRouter(prefix="/api/stations", tags=["stations"])
 
-@router.get("", response_model=List[schemas.StationResponse])
-async def get_stations(db: AsyncSession = Depends(get_db)):
-    result = await db.execute(select(models.Station))
-    stations = result.scalars().all()
-    return stations
 
-@router.get("/{name}", response_model=schemas.StationResponse)
-async def get_station(name: str, db: AsyncSession = Depends(get_db)):
-    result = await db.execute(select(models.Station).where(models.Station.name == name))
-    station = result.scalars().first()
+async def find_station(name: str, db: AsyncSession) -> Station:
+    station = await db.get(Station, name)
     if not station:
         raise HTTPException(status_code=404, detail="Station not found")
     return station
 
-@router.post("", response_model=schemas.StationResponse)
+
+@router.get("", response_model=list[schemas.StationResponse])
+async def get_stations(db: AsyncSession = Depends(get_db)):
+    return (await db.execute(select(Station))).scalars().all()
+
+
+@router.post("/import", response_model=schemas.ImportReport)
+async def import_stations(
+    request: Request, filename: str, dry_run: bool = True, db: AsyncSession = Depends(get_db)
+):
+    """Body: the raw file. `dry_run` (default) only reports what would change."""
+    # This type makes a browser ask for permission first, so a foreign page cannot post here.
+    if request.headers.get("content-type") != "application/octet-stream":
+        raise HTTPException(status_code=415, detail="octet_stream_required")
+    data = bytearray()
+    async for chunk in request.stream():
+        data += chunk
+        if len(data) > MAX_FILE_BYTES:
+            raise HTTPException(status_code=413, detail="file_too_large")
+    try:
+        stations, skipped = parse_file(filename, bytes(data))
+    except ImportFileError as error:
+        raise HTTPException(status_code=422, detail=str(error)) from error
+    return await merge_stations(db, stations, skipped=skipped, dry_run=dry_run)
+
+
+@router.post("/load-bundled", response_model=schemas.ImportReport)
+async def load_bundled(db: AsyncSession = Depends(get_db)):
+    """Adds the station list shipped with the app. Newer prices and user notes stay."""
+    return await merge_stations(db, bundled_stations())
+
+
+@router.get("/{name:path}", response_model=schemas.StationResponse)
+async def get_station(name: str, db: AsyncSession = Depends(get_db)):
+    return await find_station(name, db)
+
+
+@router.post("", response_model=schemas.StationResponse, status_code=201)
 async def create_station(station: schemas.StationCreate, db: AsyncSession = Depends(get_db)):
-    # Check if exists
-    result = await db.execute(select(models.Station).where(models.Station.name == station.name))
-    existing = result.scalars().first()
-    if existing:
-        raise HTTPException(status_code=400, detail="Station already exists")
-    
-    db_station = models.Station(**station.model_dump())
-    db.add(db_station)
-    await db.commit()
-    await db.refresh(db_station)
-    return db_station
+    row = Station(**station.model_dump())
+    db.add(row)
+    await commit_unique(db)
+    return row
 
-@router.put("/{name}", response_model=schemas.StationResponse)
+
+@router.put("/{name:path}", response_model=schemas.StationResponse)
 async def update_station(name: str, station: schemas.StationUpdate, db: AsyncSession = Depends(get_db)):
-    result = await db.execute(select(models.Station).where(models.Station.name == name))
-    db_station = result.scalars().first()
-    if not db_station:
-        raise HTTPException(status_code=404, detail="Station not found")
-    
-    update_data = station.model_dump(exclude_unset=True)
-    # If the name is changed, we need to handle it. Actually, since name is primary key, it's complex.
-    # We will just update fields for now.
-    for key, value in update_data.items():
-        setattr(db_station, key, value)
-    
-    await db.commit()
-    await db.refresh(db_station)
-    return db_station
+    row = await find_station(name, db)
+    # Renaming is one UPDATE of the key: a failure cannot lose the station.
+    for field, value in station.model_dump(exclude_unset=True).items():
+        setattr(row, field, value)
+    await commit_unique(db)
+    return row
 
-@router.delete("/{name}")
+
+@router.delete("/{name:path}")
 async def delete_station(name: str, db: AsyncSession = Depends(get_db)):
-    result = await db.execute(select(models.Station).where(models.Station.name == name))
-    db_station = result.scalars().first()
-    if not db_station:
-        raise HTTPException(status_code=404, detail="Station not found")
-    
-    await db.delete(db_station)
+    await db.delete(await find_station(name, db))
     await db.commit()
     return {"ok": True}
+
+
+async def commit_unique(db: AsyncSession) -> None:
+    try:
+        await db.commit()
+    except IntegrityError as error:
+        await db.rollback()
+        raise HTTPException(status_code=409, detail="Station already exists") from error

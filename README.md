@@ -4,11 +4,18 @@
 
 ## Features
 
--   **Station Locator**: extensive database of LPG stations throughout Israel.
--   **Real-Time Prices**: View and compare up-to-date fuel prices.
--   **Smart Navigation**: One-tap integration with Waze for finding the best route.
--   **Dual Language Support**: Fully localized for both Hebrew (RTL) and English.
--   **Filter & Search**: Easily find stations by brand, distance, or price.
+-   **Map and list** of LPG stations, side by side on a wide screen. Sort by distance, price or city; filter by brand.
+-   **Honest prices**: every price shows its age; prices older than 90 days are greyed out and never rank as cheapest.
+-   **Navigation** by exact coordinates in Waze or Google Maps.
+-   **Hebrew (RTL), Russian and English**, light and dark theme.
+-   **Update from a file**: GPX, KML, CSV, JSON or ZIP, with a preview. Nothing is ever deleted, older prices never replace newer ones.
+
+## Data
+
+-   `backend/stations.json`: 69 known LPG stations. `location_verified: false` marks an approximate point.
+-   `backend/fuel_registry.json`: all public fuel stations from the Israel Ministry of Energy ([data.gov.il](https://data.gov.il)). It does not say who sells LPG; it supplies coordinates, addresses and phones.
+-   Some LPG stations come from OpenStreetMap, © OpenStreetMap contributors, [ODbL](https://www.openstreetmap.org/copyright).
+-   myLPG.eu has fresher prices, but its terms allow personal use only: do not scrape it or commit its data. Download the file by hand and load it in the app.
 
 ## Mobile Application
 
@@ -17,7 +24,7 @@ This project is built as a cross-platform mobile application using **Angular** a
 ### Tech Stack
 
 -   **Frontend**: Angular (Latest)
--   **Mobile Runtime**: Capacitor 7
+-   **Mobile Runtime**: Capacitor 8
 -   **Styling**: TailwindCSS
 -   **Maps**: Leaflet
 
@@ -37,10 +44,12 @@ This project is built as a cross-platform mobile application using **Angular** a
 3.  **Run the backend** (PostgreSQL; `DATABASE_URL` and `SERVEL_DB_SCHEMA` override the local default, see `.env.example`):
     ```bash
     cd backend && pip install -r requirements.txt && uvicorn main:app --port 8000
-    python seed.py   # optional: loads stations.json, never deletes anything
+    python seed.py   # optional: same as "Load the list" in the app
+    pip install -r requirements-dev.txt && python -m pytest
     ```
 
 4.  **Run in Browser**:
     ```bash
-    ng serve
+    npm run dev   # proxies /api to port 8000
+    npm test
     ```

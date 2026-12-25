@@ -1,0 +1,145 @@
+@import "tailwindcss";
+@import "@fontsource-variable/rubik";
+@import "leaflet/dist/leaflet.css";
+
+:root {
+  color-scheme: light dark;
+  --page: light-dark(#f4f6f5, #0d1312);
+  --card: light-dark(#ffffff, #18211f);
+  --soft: light-dark(#e9eeec, #24302d);
+  --line: light-dark(#d5ddda, #33413d);
+  --ink: light-dark(#14201d, #eaf1ef);
+  --muted: light-dark(#53635e, #a3b3ae);
+  --brand: light-dark(#0f766e, #2dd4bf);
+  --on-brand: light-dark(#ffffff, #06251f);
+  --warn: light-dark(#8a4b08, #fbbf6b);
+  --warn-soft: light-dark(#fdf1df, #38291a);
+  --danger: light-dark(#b42318, #fda29b);
+}
+
+@theme inline {
+  --font-sans: "Rubik Variable", system-ui, sans-serif;
+  --color-page: var(--page);
+  --color-card: var(--card);
+  --color-soft: var(--soft);
+  --color-line: var(--line);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-brand: var(--brand);
+  --color-on-brand: var(--on-brand);
+  --color-warn: var(--warn);
+  --color-warn-soft: var(--warn-soft);
+  --color-danger: var(--danger);
+}
+
+@layer base {
+  body {
+    background: var(--page);
+    color: var(--ink);
+    overscroll-behavior-y: none;
+  }
+
+  button:not(:disabled),
+  select,
+  summary {
+    cursor: pointer;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--brand);
+    outline-offset: 2px;
+  }
+}
+
+@layer components {
+  .btn {
+    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-4 font-medium transition-colors disabled:opacity-50;
+  }
+
+  .btn-main {
+    @apply bg-brand text-on-brand hover:opacity-90;
+  }
+
+  .btn-soft {
+    @apply bg-soft text-ink hover:bg-line;
+  }
+
+  .btn-icon {
+    @apply inline-flex size-11 shrink-0 items-center justify-center rounded-xl text-ink hover:bg-soft;
+  }
+
+  .field {
+    @apply min-h-11 w-full rounded-xl border border-line bg-card px-3 py-2 text-base text-ink placeholder:text-muted;
+  }
+
+  .panel {
+    @apply rounded-2xl border border-line bg-card p-4;
+  }
+}
+
+/* Leaflet builds its markers outside Angular templates. */
+.leaflet-container {
+  font: inherit;
+  background: var(--soft);
+}
+
+.pin {
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+}
+
+.pin span {
+  border: 2px solid var(--card);
+  border-radius: 8px;
+  background: var(--brand);
+  color: var(--on-brand);
+  padding: 1px 6px;
+  font-size: 13px;
+  font-weight: 600;
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.35);
+}
+
+.pin.muted span {
+  background: light-dark(#53635e, #a3b3ae);
+  color: light-dark(#ffffff, #14201d);
+}
+
+.pin.selected span {
+  background: light-dark(#14201d, #ffffff);
+  color: light-dark(#ffffff, #14201d);
+  transform: scale(1.2);
+}
+
+/* Far away the labels would cover each other, so stations are plain dots. */
+.map-far .pin:not(.selected) {
+  align-items: center;
+}
+
+.map-far .pin:not(.selected) span {
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  border-radius: 50%;
+  font-size: 0;
+}
+
+.me-dot {
+  border: 3px solid #fff;
+  border-radius: 50%;
+  background: #2563eb;
+  box-shadow: 0 0 0 6px rgb(37 99 235 / 0.25);
+}
+
+@media (prefers-color-scheme: dark) {
+  .leaflet-tile-pane {
+    filter: invert(1) hue-rotate(180deg) brightness(0.9) contrast(0.9);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+    transition: none !important;
+  }
+}

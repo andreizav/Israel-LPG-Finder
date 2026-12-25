@@ -1,0 +1,19 @@
+{
+  "name": "Israel LPG Finder",
+  "short_name": "LPG Finder",
+  "description": "LPG (autogas) stations in Israel: map, prices and navigation.",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "theme_color": "#0f766e",
+  "background_color": "#f4f6f5",
+  "lang": "he",
+  "dir": "auto",
+  "categories": ["navigation", "travel", "utilities"],
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}

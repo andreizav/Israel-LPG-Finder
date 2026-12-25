@@ -1,31 +1,22 @@
 """Loads `stations.json` into the database. Runs only by hand: `python seed.py`.
 
-Existing stations with the same name are updated; nothing is dropped or deleted.
+Same rules as the button in the app: nothing is deleted, newer prices and notes stay.
 """
 
 import asyncio
-import json
-from pathlib import Path
 
-from sqlalchemy.dialects.postgresql import insert
-
-import models
-from database import Base, engine
-
-STATIONS_FILE = Path(__file__).with_name("stations.json")
+from database import AsyncSessionLocal, engine
+from services import bundled_stations, merge_stations, prepare_schema
 
 
-async def seed() -> int:
-    stations = json.loads(STATIONS_FILE.read_text(encoding="utf-8"))
+async def seed() -> str:
     async with engine.begin() as conn:
-        await conn.run_sync(Base.metadata.create_all)
-        for station in stations:
-            statement = insert(models.Station).values(**station)
-            changes = {key: value for key, value in station.items() if key != "name"}
-            await conn.execute(statement.on_conflict_do_update(index_elements=["name"], set_=changes))
+        await prepare_schema(conn)
+    async with AsyncSessionLocal() as db:
+        report = await merge_stations(db, bundled_stations())
     await engine.dispose()
-    return len(stations)
+    return f"added {len(report.added)}, updated {len(report.updated)}, unchanged {report.unchanged}"
 
 
 if __name__ == "__main__":
-    print(f"Stations loaded: {asyncio.run(seed())}")
+    print(f"Stations: {asyncio.run(seed())}")

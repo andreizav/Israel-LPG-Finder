@@ -2,9 +2,9 @@
 FROM node:22-alpine AS frontend-builder
 WORKDIR /app
 COPY package*.json ./
-RUN npm install --legacy-peer-deps
+RUN npm ci --legacy-peer-deps --no-audit --no-fund
 COPY . .
-RUN npm run build -- --configuration=production
+RUN npm test && npm run build -- --configuration=production
 
 # 2. Build Python backend
 FROM python:3.12-slim

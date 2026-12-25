@@ -1,286 +1,213 @@
-import { Component, ChangeDetectionStrategy, inject, signal, OnInit, ViewChild, ElementRef, AfterViewInit, OnDestroy } from '@angular/core';
-import { CommonModule } from '@angular/common';
-import { ReactiveFormsModule, FormBuilder, FormGroup, Validators } from '@angular/forms';
-import { Router, ActivatedRoute, RouterModule } from '@angular/router';
-import { StationService } from '../../services/station.service';
-import { LPGStation } from '../../types';
+import { HttpErrorResponse } from '@angular/common/http';
+import {
+  ChangeDetectionStrategy, Component, computed, DestroyRef, effect, ElementRef, inject, input, signal, untracked,
+  viewChild,
+} from '@angular/core';
+import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { Router } from '@angular/router';
 import L from 'leaflet';
+
+import { I18nService, Phrase } from '../../services/i18n.service';
+import { StationService } from '../../services/station.service';
+import { createMap } from '../../shared/map';
+import { PageComponent } from '../../shared/page.component';
+import { formatDate } from '../../shared/station-utils.ts';
+import { LPGStation, Point } from '../../types.ts';
+
+const OUT_OF_ORDER = 'Temporarily out of order';
+const text = (...validators: (typeof Validators.required)[]) =>
+  new FormControl('', { nonNullable: true, validators });
 
 @Component({
   selector: 'app-station-form',
-  standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, RouterModule],
+  imports: [ReactiveFormsModule, PageComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="min-h-screen bg-gray-50 pb-safe">
-      <!-- Navbar with Safe Area -->
-      <nav class="sticky top-0 z-20 bg-white border-b border-gray-200 px-4 h-auto pt-safe flex items-center justify-between shadow-sm">
-        <div class="flex items-center gap-3 h-14 w-full">
-          <button (click)="goBack()" class="p-2 -mr-2 text-gray-600 hover:bg-gray-100 rounded-full">
-            <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3" />
-            </svg>
+    <app-page [heading]="i18n.t(name() ? 'editTitle' : 'add')" [back]="backLink()">
+      <form [formGroup]="form" (ngSubmit)="save()" class="space-y-3">
+        <section class="panel grid gap-3 sm:grid-cols-2">
+          @for (field of fields; track field.key) {
+            <label class="block text-sm font-medium">
+              {{ i18n.t(field.label) }}@if (field.required) { <span class="text-danger" aria-hidden="true"> *</span> }
+              <input class="field mt-1 font-normal" dir="auto" [formControlName]="field.key" maxlength="200"
+                [attr.list]="field.key === 'brand' ? 'brands' : null" [attr.aria-required]="field.required" />
+            </label>
+          }
+          <label class="block text-sm font-medium">
+            {{ i18n.t('priceField') }}
+            <input class="field mt-1 font-normal" type="number" inputmode="decimal" min="0.01" max="30" step="0.01"
+              formControlName="price_ils" />
+          </label>
+          <label class="flex min-h-11 items-center gap-3 self-end font-medium">
+            <input type="checkbox" class="size-5 accent-brand" formControlName="works" />{{ i18n.t('works') }}
+          </label>
+          <datalist id="brands">
+            @for (brand of stations.brands(); track brand) { <option [value]="brand"></option> }
+          </datalist>
+        </section>
+
+        <section class="panel">
+          <h2 class="font-medium">{{ i18n.t('place') }} <span class="text-danger" aria-hidden="true">*</span></h2>
+          <p class="mb-2 text-sm text-muted">{{ i18n.t('placeHint') }}</p>
+          <div #box class="isolate h-72 overflow-hidden rounded-xl border border-line"></div>
+        </section>
+
+        @if (error(); as message) {
+          <p class="font-medium text-danger" role="alert">{{ i18n.t(message) }}</p>
+        }
+        <button class="btn btn-main w-full" [disabled]="busy()">{{ i18n.t(busy() ? 'saving' : 'save') }}</button>
+      </form>
+
+      @if (name()) {
+        @if (asking()) {
+          <div class="panel" role="alert">
+            <p class="mb-3 font-medium">{{ i18n.t('removeAsk') }}</p>
+            <div class="flex gap-2">
+              <button type="button" class="btn btn-soft flex-1" (click)="asking.set(false)">{{ i18n.t('cancel') }}</button>
+              <button type="button" class="btn flex-1 border border-danger text-danger" [disabled]="busy()" (click)="remove()">
+                {{ i18n.t('removeYes') }}
+              </button>
+            </div>
+          </div>
+        } @else {
+          <button type="button" class="btn w-full text-danger hover:bg-soft" (click)="asking.set(true)">
+            {{ i18n.t('remove') }}
           </button>
-          <h1 class="font-bold text-lg text-gray-800">{{ isEditMode() ? 'עריכת תחנה' : 'הוספת תחנה' }}</h1>
-        </div>
-        <button 
-          (click)="save()" 
-          [disabled]="form.invalid"
-          class="text-blue-600 font-bold text-sm px-3 py-1 rounded-full hover:bg-blue-50 disabled:opacity-50 disabled:hover:bg-transparent whitespace-nowrap"
-        >
-          שמירה
-        </button>
-      </nav>
-
-      <div class="p-4 max-w-2xl mx-auto">
-        <form [formGroup]="form" class="space-y-6">
-          
-          <!-- Basic Info Section -->
-          <div class="bg-white p-4 rounded-xl shadow-sm border border-gray-100 space-y-4">
-            <h2 class="font-bold text-gray-700 text-sm border-b pb-2 mb-2">פרטים כלליים</h2>
-            
-            <div>
-              <label class="block text-xs font-medium text-gray-700 mb-1">שם התחנה <span class="text-red-500">*</span></label>
-              <input formControlName="name" type="text" class="w-full p-2.5 rounded-lg border border-gray-300 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all" />
-            </div>
-
-            <div class="grid grid-cols-2 gap-4">
-              <div>
-                <label class="block text-xs font-medium text-gray-700 mb-1">עיר (עברית) <span class="text-red-500">*</span></label>
-                <input formControlName="city_he" type="text" class="w-full p-2.5 rounded-lg border border-gray-300 focus:ring-2 focus:ring-blue-500 outline-none" />
-              </div>
-              <div>
-                <label class="block text-xs font-medium text-gray-700 mb-1">City (English)</label>
-                <input formControlName="city_en" type="text" class="w-full p-2.5 rounded-lg border border-gray-300 focus:ring-2 focus:ring-blue-500 outline-none text-left" dir="ltr" />
-              </div>
-            </div>
-
-            <div>
-              <label class="block text-xs font-medium text-gray-700 mb-1">כתובת <span class="text-red-500">*</span></label>
-              <input formControlName="address" type="text" class="w-full p-2.5 rounded-lg border border-gray-300 focus:ring-2 focus:ring-blue-500 outline-none" />
-            </div>
-
-            <div>
-              <label class="block text-xs font-medium text-gray-700 mb-1">מותג <span class="text-red-500">*</span></label>
-              <input formControlName="brand" list="brands" type="text" class="w-full p-2.5 rounded-lg border border-gray-300 focus:ring-2 focus:ring-blue-500 outline-none" />
-              <datalist id="brands">
-                @for (brand of stationService.availableBrands(); track brand) {
-                  <option [value]="brand"></option>
-                }
-              </datalist>
-            </div>
-          </div>
-
-          <!-- Price & Status -->
-          <div class="bg-white p-4 rounded-xl shadow-sm border border-gray-100 space-y-4">
-             <h2 class="font-bold text-gray-700 text-sm border-b pb-2 mb-2">מחיר וסטטוס</h2>
-             
-             <div class="grid grid-cols-2 gap-4">
-               <div>
-                  <label class="block text-xs font-medium text-gray-700 mb-1">מחיר (₪)</label>
-                  <input formControlName="price_ils" type="number" step="0.01" class="w-full p-2.5 rounded-lg border border-gray-300 focus:ring-2 focus:ring-blue-500 outline-none" />
-               </div>
-               <div>
-                  <label class="block text-xs font-medium text-gray-700 mb-1">סטטוס (אופציונלי)</label>
-                  <input formControlName="status" placeholder="לדוגמה: תקלה זמנית" type="text" class="w-full p-2.5 rounded-lg border border-gray-300 focus:ring-2 focus:ring-blue-500 outline-none" />
-               </div>
-             </div>
-          </div>
-
-          <!-- Location Picker -->
-          <div class="bg-white p-4 rounded-xl shadow-sm border border-gray-100 space-y-4">
-            <h2 class="font-bold text-gray-700 text-sm border-b pb-2 mb-2">מיקום במפה <span class="text-red-500">*</span></h2>
-            <p class="text-xs text-gray-500">לחץ על המפה לסימון מיקום התחנה המדויק.</p>
-            
-            <div class="h-64 rounded-lg overflow-hidden border border-gray-300 relative z-0">
-               <div #mapContainer class="w-full h-full"></div>
-            </div>
-
-            <div class="grid grid-cols-2 gap-4 text-xs">
-              <div class="bg-gray-50 p-2 rounded border">
-                <span class="text-gray-500 block">קו רוחב (Lat)</span>
-                <span class="font-mono font-bold">{{ form.get('lat')?.value || '-' }}</span>
-              </div>
-              <div class="bg-gray-50 p-2 rounded border">
-                <span class="text-gray-500 block">קו אורך (Lng)</span>
-                <span class="font-mono font-bold">{{ form.get('lng')?.value || '-' }}</span>
-              </div>
-            </div>
-            
-            @if (form.hasError('locationRequired') && form.touched) {
-               <p class="text-red-500 text-xs font-bold">חובה לבחור מיקום במפה</p>
-            }
-          </div>
-
-        </form>
-      </div>
-    </div>
-  `,
-  styles: [`
-    :host {
-      display: block;
-    }
-  `]
-})
-export class StationFormComponent implements OnInit, AfterViewInit, OnDestroy {
-  private fb: FormBuilder = inject(FormBuilder);
-  stationService = inject(StationService);
-  private router: Router = inject(Router);
-  private route: ActivatedRoute = inject(ActivatedRoute);
-
-  @ViewChild('mapContainer') mapContainer!: ElementRef;
-
-  form: FormGroup;
-  isEditMode = signal(false);
-  originalName = '';
-
-  private map: L.Map | undefined;
-  private marker: L.Marker | undefined;
-
-  constructor() {
-    this.form = this.fb.group({
-      name: ['', Validators.required],
-      city_he: ['', Validators.required],
-      city_en: [''],
-      address: ['', Validators.required],
-      brand: ['', Validators.required],
-      price_ils: [null],
-      status: [''],
-      lat: [null, Validators.required],
-      lng: [null, Validators.required]
-    });
-  }
-
-  ngOnInit() {
-    this.route.paramMap.subscribe(params => {
-      const name = params.get('name');
-      if (name) {
-        this.isEditMode.set(true);
-        this.originalName = name;
-        const station = this.stationService.getStationByName(name);
-        if (station) {
-          this.form.patchValue(station);
-        } else {
-          // Station not found
-          this.router.navigate(['/']);
         }
       }
+    </app-page>
+  `,
+})
+export class StationFormComponent {
+  /** Present when an existing station is edited. */
+  readonly name = input<string>();
+  protected readonly i18n = inject(I18nService);
+  protected readonly stations = inject(StationService);
+  private readonly router = inject(Router);
+  private readonly box = viewChild.required<ElementRef<HTMLElement>>('box');
+
+  protected readonly fields: {
+    key: 'name' | 'name_he' | 'brand' | 'city_he' | 'city_en' | 'address';
+    label: Phrase;
+    required?: boolean;
+  }[] = [
+    { key: 'name', label: 'name', required: true },
+    { key: 'name_he', label: 'nameHe' },
+    { key: 'brand', label: 'brand', required: true },
+    { key: 'address', label: 'address' },
+    { key: 'city_he', label: 'cityHe' },
+    { key: 'city_en', label: 'cityEn' },
+  ];
+  protected readonly form = new FormGroup({
+    name: text(Validators.required),
+    name_he: text(),
+    brand: text(Validators.required),
+    address: text(),
+    city_he: text(),
+    city_en: text(),
+    price_ils: new FormControl<number | null>(null, [Validators.min(0.01), Validators.max(30)]),
+    works: new FormControl(true, { nonNullable: true }),
+  });
+
+  protected readonly busy = signal(false);
+  protected readonly asking = signal(false);
+  protected readonly error = signal<Phrase | null>(null);
+  protected readonly backLink = computed(() => {
+    const name = this.name();
+    return name ? ['/station', name] : ['/'];
+  });
+
+  private readonly original = computed(() => {
+    const name = this.name();
+    return name ? this.stations.find(name) : undefined;
+  });
+  private point: Point | null = null;
+  private map: L.Map | null = null;
+  private marker: L.Marker | null = null;
+  private filled = false;
+
+  constructor() {
+    const destroyRef = inject(DestroyRef);
+    effect(() => {
+      const element = this.box().nativeElement;
+      const station = this.original();
+      untracked(() => {
+        if (!this.map) {
+          this.map = createMap(element);
+          this.map.on('click', (event) => this.setPoint(event.latlng));
+          destroyRef.onDestroy(() => this.map?.remove());
+        }
+        // Filled once: a later refresh of the list must not erase typed text.
+        if (station && !this.filled) {
+          this.filled = true;
+          this.form.setValue({
+            name: station.name,
+            name_he: station.name_he ?? '',
+            brand: station.brand,
+            address: station.address ?? '',
+            city_he: station.city_he ?? '',
+            city_en: station.city_en ?? '',
+            price_ils: station.price_ils ?? null,
+            works: !station.status,
+          });
+          this.setPoint(station);
+          this.map.setView(station, 15);
+        }
+      });
     });
   }
 
-  ngAfterViewInit() {
-    if (this.mapContainer?.nativeElement) {
-      this.initMap();
-    }
-  }
-
-  ngOnDestroy() {
-    if (this.map) {
-      this.map.remove();
-      this.map = undefined;
-    }
-  }
-
-  private initMap() {
-    const lat = this.form.get('lat')?.value;
-    const lng = this.form.get('lng')?.value;
-
-    // Default center (Israel) or Station location
-    const center: L.LatLngExpression = lat && lng ? [lat, lng] : [31.5, 34.8];
-    const zoom = lat && lng ? 14 : 8;
-
-    this.map = L.map(this.mapContainer.nativeElement).setView(center, zoom);
-
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      attribution: ''
-    }).addTo(this.map);
-
-    // If editing, place initial marker
-    if (lat && lng) {
-      this.placeMarker(lat, lng);
-    }
-
-    // Map Click Event
-    this.map.on('click', (e: L.LeafletMouseEvent) => {
-      this.updateLocation(e.latlng.lat, e.latlng.lng);
-    });
-  }
-
-  private updateLocation(lat: number, lng: number) {
-    this.placeMarker(lat, lng);
-    this.form.patchValue({ lat, lng });
-    this.form.markAsDirty();
-  }
-
-  private placeMarker(lat: number, lng: number) {
-    if (!this.map) return;
-
+  private setPoint(point: Point): void {
+    this.point = { lat: +point.lat.toFixed(6), lng: +point.lng.toFixed(6) };
     if (this.marker) {
-      this.marker.setLatLng([lat, lng]);
-    } else {
-      // Create a draggable custom icon marker
-      // Using custom icon to avoid default asset issues
-      const icon = L.divIcon({
-        html: `
-          <div class="relative w-8 h-8 -ml-4 -mt-8">
-            <svg viewBox="0 0 24 24" fill="currentColor" class="w-8 h-8 text-blue-600 drop-shadow-md">
-              <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z" />
-            </svg>
-            <div class="absolute -bottom-1 left-1/2 -translate-x-1/2 w-3 h-3 bg-black/20 rounded-full blur-[2px]"></div>
-          </div>
-        `,
-        className: 'border-none bg-transparent',
-        iconSize: [32, 32],
-        iconAnchor: [16, 32]
-      });
-
-      this.marker = L.marker([lat, lng], {
-        draggable: true,
-        icon: icon
-      }).addTo(this.map);
-
-      // Handle drag end
-      this.marker.on('dragend', (event) => {
-        const marker = event.target;
-        const position = marker.getLatLng();
-        this.form.patchValue({ lat: position.lat, lng: position.lng });
-        this.form.markAsDirty();
-      });
+      this.marker.setLatLng(this.point);
+      return;
     }
+    const icon = L.divIcon({ className: 'pin selected', html: '<span>LPG</span>', iconSize: [48, 32], iconAnchor: [24, 26] });
+    this.marker = L.marker(this.point, { icon, draggable: true }).addTo(this.map!);
+    this.marker.on('dragend', () => this.setPoint(this.marker!.getLatLng()));
   }
 
-  save() {
-    if (this.form.invalid) return;
-
-    const formVal = this.form.value;
-
+  protected async save(): Promise<void> {
+    const old = this.original();
+    if (this.form.invalid || !this.point || (this.name() && !old)) {
+      this.error.set('fillRequired');
+      return;
+    }
+    const { works, ...values } = this.form.getRawValue();
+    const priceChanged = values.price_ils !== (old?.price_ils ?? null);
+    const moved = !old || old.lat !== this.point.lat || old.lng !== this.point.lng;
     const station: LPGStation = {
-      name: formVal.name,
-      city_he: formVal.city_he,
-      city_en: formVal.city_en || formVal.city_he, // Fallback
-      address: formVal.address,
-      brand: formVal.brand,
-      price_ils: formVal.price_ils,
-      status: formVal.status,
-      lat: formVal.lat,
-      lng: formVal.lng,
-      last_updated: new Date().toLocaleDateString('en-GB').replace(/\//g, '.') // Simple DD.MM.YYYY
+      ...old,
+      ...values,
+      ...this.point,
+      name: values.name.trim(),
+      status: works ? null : old?.status || OUT_OF_ORDER,
+      // Only a new price gets today's date, otherwise an old price would look fresh.
+      last_updated: priceChanged ? (values.price_ils ? formatDate(new Date()) : null) : (old?.last_updated ?? null),
+      location_verified: moved ? true : old.location_verified,
     };
-
-    if (this.isEditMode()) {
-      this.stationService.updateStation(this.originalName, station);
-    } else {
-      this.stationService.addStation(station);
+    this.busy.set(true);
+    this.error.set(null);
+    try {
+      await (old ? this.stations.update(old.name, station) : this.stations.add(station));
+      await this.router.navigate(['/station', station.name], { replaceUrl: true });
+    } catch (error) {
+      this.error.set(error instanceof HttpErrorResponse && error.status === 409 ? 'nameTaken' : 'saveFailed');
+    } finally {
+      this.busy.set(false);
     }
-
-    this.goBack();
   }
 
-  goBack() {
-    if (this.isEditMode()) {
-      this.router.navigate(['/station', this.originalName]); // Go back to detail if editing
-    } else {
-      this.router.navigate(['/']); // Go back to list if adding
+  protected async remove(): Promise<void> {
+    this.busy.set(true);
+    try {
+      await this.stations.remove(this.name()!);
+      await this.router.navigate(['/']);
+    } catch {
+      this.error.set('saveFailed');
+    } finally {
+      this.busy.set(false);
     }
   }
 }
