@@ -40,6 +40,7 @@ async def merge_stations(
     return ImportReport(
         dry_run=dry_run,
         found=len(incoming),
+        with_price=sum(bool(station.get("price_ils")) for station in incoming),
         added=[station["name"] for station in added],
         updated=list(updates),
         unchanged=len(incoming) - len(added) - len(updates),

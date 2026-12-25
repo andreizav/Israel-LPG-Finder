@@ -72,6 +72,7 @@ class StationResponse(BaseModel):
 class ImportReport(BaseModel):
     dry_run: bool
     found: int
+    with_price: int
     added: list[str]
     updated: list[str]
     unchanged: int

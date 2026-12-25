@@ -28,6 +28,8 @@ SAME_PLACE_KM = 0.3
 # A station whose point is approximate may be this far from its real place, if the brand agrees.
 APPROXIMATE_KM = 3.0
 REGISTRY_KM = 0.2
+# The nearest registered station of any brand still tells the town.
+TOWN_KM = 2.0
 
 BRANDS = (
     ("Dor Alon", ("dor alon", "alonit", "דור אלון", "דור-אלון", "אלונית")),
@@ -238,14 +240,17 @@ def enrich(station: dict[str, Any], registry: Iterable[dict[str, Any]]) -> dict[
         return station
     known_brand = station["brand"] != UNKNOWN_BRAND
     best, best_km = None, REGISTRY_KM
+    town, town_km = "", TOWN_KM
     for row in registry:
-        if abs(row["lat"] - station["lat"]) > 0.01 or (known_brand and row["brand"] != station["brand"]):
+        if abs(row["lat"] - station["lat"]) > 0.02:
             continue
         km = distance_km(station["lat"], station["lng"], row["lat"], row["lng"])
-        if km <= best_km:
+        if km <= town_km:
+            town, town_km = row["city"], km
+        if km <= best_km and (not known_brand or row["brand"] == station["brand"]):
             best, best_km = row, km
     if not best:
-        return station
+        return station | {"city_he": station.get("city_he") or town}
     return station | {
         "city_he": station.get("city_he") or best["city"],
         "address": station.get("address") or best["address"],
@@ -287,6 +292,9 @@ def merge_station(old: dict[str, Any], new: dict[str, Any]) -> dict[str, Any]:
         for field in ("lat", "lng", "location_verified", "address", "city_he", "station_number"):
             if new.get(field):
                 changes[field] = new[field]
+    elif new.get("location_verified") is False and old.get("location_verified") is None:
+        # Rows of the first version have no mark; without it an exact copy would be added beside them.
+        changes["location_verified"] = False
     if new.get("status"):
         changes["status"] = new["status"]
     for field in ("name_he", "city_he", "city_en", "address", "phone", "station_number", "source_refs"):

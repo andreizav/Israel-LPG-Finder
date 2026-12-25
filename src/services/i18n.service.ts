@@ -127,6 +127,8 @@ const PHRASES = {
   willAdd: ['חדשות', 'Новых', 'New'],
   willUpdate: ['יתעדכנו', 'Обновятся', 'To update'],
   unchanged: ['ללא שינוי', 'Без изменений', 'Unchanged'],
+  withPrice: ['עם מחיר', 'С ценой', 'With a price'],
+  fileNoPrices: ['אין בקובץ מחירים, רק תחנות.', 'В файле нет цен, только станции.', 'The file has stations but no prices.'],
   skipped: ['שורות שדולגו', 'Пропущено строк', 'Skipped rows'],
   apply: ['עדכון הרשימה', 'Обновить список', 'Update the list'],
   applied: ['הרשימה עודכנה', 'Список обновлён', 'The list is updated'],

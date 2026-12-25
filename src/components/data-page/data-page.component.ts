@@ -46,8 +46,10 @@ import { ImportReport } from '../../types.ts';
               <dt>{{ i18n.t('willAdd') }}</dt><dd class="font-semibold">{{ r.added.length }}</dd>
               <dt>{{ i18n.t('willUpdate') }}</dt><dd class="font-semibold">{{ r.updated.length }}</dd>
               <dt>{{ i18n.t('unchanged') }}</dt><dd class="font-semibold">{{ r.unchanged }}</dd>
+              <dt>{{ i18n.t('withPrice') }}</dt><dd class="font-semibold">{{ r.with_price }}</dd>
               @if (r.skipped) { <dt>{{ i18n.t('skipped') }}</dt><dd class="font-semibold">{{ r.skipped }}</dd> }
             </dl>
+            @if (!r.with_price) { <p class="mt-2 text-warn">{{ i18n.t('fileNoPrices') }}</p> }
             @if (r.dry_run) {
               @if (r.added.length || r.updated.length) {
                 <button type="button" class="btn btn-main mt-3 w-full" [disabled]="busy()" (click)="apply()">

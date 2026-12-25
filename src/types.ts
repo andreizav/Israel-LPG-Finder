@@ -23,6 +23,7 @@ export interface LPGStation {
 export interface ImportReport {
   dry_run: boolean;
   found: number;
+  with_price: number;
   added: string[];
   updated: string[];
   unchanged: number;

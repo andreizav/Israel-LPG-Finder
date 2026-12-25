@@ -102,3 +102,16 @@ def test_newer_price_clears_an_old_warning():
     old = station(price_ils=4.0, last_updated="01.12.2026", status="Temporarily out of order")
     _, updates = plan_merge([old], [station(price_ils=5.0, last_updated="02.12.2026")])
     assert updates["A"]["status"] is None
+
+
+def test_mark_lost_by_the_first_version_comes_back_and_prevents_a_copy():
+    old = station(location_verified=None)
+    _, updates = plan_merge([old], [station(location_verified=False)])
+    assert updates == {"A": {"location_verified": False}}
+    added, _ = plan_merge([old | updates["A"]], [station(name="B", lat=32.01)])
+    assert not added
+
+
+def test_town_comes_from_a_neighbour_of_another_brand():
+    filled = enrich(station(brand="Bel", lat=31.2545, lng=34.7715), load_registry())
+    assert filled["city_he"] == "באר שבע" and filled["brand"] == "Bel" and not filled.get("station_number")
