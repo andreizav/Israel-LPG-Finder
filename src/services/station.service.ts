@@ -3,8 +3,8 @@ import { computed, inject, Injectable, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 
 import { environment } from '../environments/environment';
-import { matchesQuery, savedCopyDate, SortMode, sortStations } from '../shared/station-utils.ts';
-import { ImportReport, LPGStation } from '../types.ts';
+import { lastCheck, matchesQuery, savedCopyDate, SortMode, sortStations } from '../shared/station-utils.ts';
+import { ChainPriceEntry, ImportReport, LPGStation, SourceReport } from '../types.ts';
 import { LocationService } from './location.service';
 
 @Injectable({ providedIn: 'root' })
@@ -98,6 +98,36 @@ export class StationService {
       }),
     );
     if (!dryRun) await this.load();
+    return report;
+  }
+
+  readonly refreshing = signal(false);
+  readonly refreshReports = signal<SourceReport[] | null>(null);
+  readonly refreshFailed = signal(false);
+  readonly checkedAt = computed(() => lastCheck(this.stations()));
+
+  /** Asks the server to read the price sources. Only by a tap. */
+  async refreshPrices(): Promise<void> {
+    if (this.refreshing()) return;
+    this.refreshing.set(true);
+    this.refreshFailed.set(false);
+    try {
+      const url = `${environment.apiUrl}/prices/refresh`;
+      const reports = await firstValueFrom(this.http.post<SourceReport[]>(url, null));
+      this.refreshReports.set(reports);
+      this.refreshFailed.set(reports.every((r) => !r.ok));
+      await this.load();
+    } catch {
+      this.refreshFailed.set(true);
+    } finally {
+      this.refreshing.set(false);
+    }
+  }
+
+  /** A price read by a person on the site of a chain. */
+  async setChainPrice(entry: ChainPriceEntry): Promise<SourceReport> {
+    const report = await firstValueFrom(this.http.post<SourceReport>(`${environment.apiUrl}/prices/chain`, entry));
+    await this.load();
     return report;
   }
 

@@ -25,6 +25,8 @@ MAX_STATIONS = 5000
 SUPPORTED = (".gpx", ".kml", ".csv", ".json")
 
 SAME_PLACE_KM = 0.3
+# With `same_spot` the brand may differ this close: lists disagree about owners.
+SAME_SPOT_KM = 0.05
 # A station whose point is approximate may be this far from its real place, if the brand agrees.
 APPROXIMATE_KM = 3.0
 REGISTRY_KM = 0.2
@@ -260,7 +262,7 @@ def enrich(station: dict[str, Any], registry: Iterable[dict[str, Any]]) -> dict[
     }
 
 
-def _candidates(existing: list[dict], incoming: list[dict]) -> list[tuple[float, int, int]]:
+def _candidates(existing: list[dict], incoming: list[dict], same_spot: bool) -> list[tuple[float, int, int]]:
     pairs = []
     for i, new in enumerate(incoming):
         for j, old in enumerate(existing):
@@ -271,6 +273,8 @@ def _candidates(existing: list[dict], incoming: list[dict]) -> list[tuple[float,
                 pairs.append((-1.0, i, j))
             elif compatible and km <= SAME_PLACE_KM:
                 pairs.append((km, i, j))
+            elif same_spot and km <= SAME_SPOT_KM:
+                pairs.append((SAME_PLACE_KM + km, i, j))
             elif same_brand and new["brand"] != UNKNOWN_BRAND and km <= APPROXIMATE_KM:
                 if old.get("location_verified") is False:
                     pairs.append((km, i, j))
@@ -303,15 +307,24 @@ def merge_station(old: dict[str, Any], new: dict[str, Any]) -> dict[str, Any]:
     return {field: value for field, value in changes.items() if old.get(field) != value}
 
 
-def plan_merge(existing: list[dict[str, Any]], incoming: list[dict[str, Any]]) -> tuple[list[dict], dict[str, dict]]:
-    """Returns stations to add and changes by station name. Nothing is ever removed."""
+def match_stations(
+    existing: list[dict[str, Any]], incoming: list[dict[str, Any]], same_spot: bool = False
+) -> dict[int, int]:
+    """Pairs of indexes, incoming to existing; each station is used once, the closest pair first."""
     matches: dict[int, int] = {}
     used: set[int] = set()
-    for _, i, j in _candidates(existing, incoming):
+    for _, i, j in _candidates(existing, incoming, same_spot):
         if i not in matches and j not in used:
             matches[i] = j
             used.add(j)
+    return matches
 
+
+def plan_merge(
+    existing: list[dict[str, Any]], incoming: list[dict[str, Any]], same_spot: bool = False
+) -> tuple[list[dict], dict[str, dict]]:
+    """Returns stations to add and changes by station name. Nothing is ever removed."""
+    matches = match_stations(existing, incoming, same_spot)
     names = {station["name"] for station in existing}
     added, updates = [], {}
     for i, new in enumerate(incoming):

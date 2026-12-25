@@ -10,6 +10,9 @@ import { SortMode } from '../../shared/station-utils.ts';
 import { StationCardComponent } from '../station-card/station-card.component';
 import { StationMapComponent } from '../station-map/station-map.component';
 
+/** A week without a check: offer it. Nothing is requested by itself. */
+const REMIND_AFTER = 7 * 86_400_000;
+
 @Component({
   selector: 'app-home',
   imports: [RouterLink, IconComponent, StationCardComponent, StationMapComponent],
@@ -25,6 +28,10 @@ import { StationMapComponent } from '../station-map/station-map.component';
             <option value="ru" [selected]="i18n.lang() === 'ru'">Русский</option>
             <option value="en" [selected]="i18n.lang() === 'en'">English</option>
           </select>
+          <button type="button" class="btn-icon" [disabled]="stations.refreshing()" (click)="stations.refreshPrices()"
+            [title]="i18n.t('refresh')" [attr.aria-label]="i18n.t('refresh')">
+            <app-icon name="refresh" [class.animate-spin]="stations.refreshing()" />
+          </button>
           <a routerLink="/data" class="btn-icon" [title]="i18n.t('data')" [attr.aria-label]="i18n.t('data')">
             <app-icon name="data" />
           </a>
@@ -114,8 +121,19 @@ import { StationMapComponent } from '../station-map/station-map.component';
                 </div>
               } @else {
                 <p class="mb-2 px-1 text-sm text-muted" role="status">
-                  {{ i18n.t('shown') }}: {{ stations.visible().length }}
+                  {{ i18n.t('shown') }}: {{ stations.visible().length }} ·
+                  @if (stations.refreshing()) { {{ i18n.t('refreshing') }} }
+                  @else if (stations.refreshFailed()) { <span class="text-danger">{{ i18n.t('refreshFailed') }}</span> }
+                  @else if (stations.checkedAt(); as date) {
+                    {{ i18n.t('checked') }} <bdi>{{ i18n.dateTime(date) }}</bdi>
+                    @if (someFailed()) { · <a routerLink="/data" class="text-warn underline">{{ i18n.t('someFailed') }}</a> }
+                  } @else { {{ i18n.t('neverChecked') }} }
                 </p>
+                @if (pricesOld() && !stations.refreshing()) {
+                  <button type="button" class="btn btn-main mb-2 w-full" (click)="stations.refreshPrices()">
+                    <app-icon name="refresh" />{{ i18n.t('refresh') }}
+                  </button>
+                }
                 @for (station of stations.visible(); track station.name) {
                   <app-station-card class="mb-2" [station]="station" />
                 }
@@ -160,6 +178,11 @@ export class HomeComponent {
   protected readonly loadingList = signal(false);
   protected readonly listFailed = signal(false);
   protected readonly other = computed(() => (this.stations.view() === 'list' ? 'map' : 'list'));
+  protected readonly someFailed = computed(() => this.stations.refreshReports()?.some((r) => !r.ok) ?? false);
+  protected readonly pricesOld = computed(() => {
+    const date = this.stations.checkedAt();
+    return !date || Date.now() - date.getTime() > REMIND_AFTER;
+  });
   protected readonly selected = computed(() =>
     this.stations.visible().find((s) => s.name === this.stations.selected()),
   );

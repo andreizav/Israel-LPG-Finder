@@ -2,7 +2,7 @@ import json
 from pathlib import Path
 from typing import Any
 
-from sqlalchemy import select, text, update
+from sqlalchemy import inspect, select, text, update
 from sqlalchemy.ext.asyncio import AsyncConnection, AsyncSession
 
 from database import Base
@@ -24,12 +24,16 @@ def bundled_stations() -> list[dict[str, Any]]:
     return [StationCreate(**row).model_dump() for row in rows]
 
 
+async def station_rows(db: AsyncSession) -> list[dict[str, Any]]:
+    rows = (await db.execute(select(Station))).scalars().all()
+    fields = [column.key for column in inspect(Station).columns]
+    return [{field: getattr(row, field) for field in fields} for row in rows]
+
+
 async def merge_stations(
     db: AsyncSession, incoming: list[dict[str, Any]], *, skipped: int = 0, dry_run: bool = False
 ) -> ImportReport:
-    rows = (await db.execute(select(Station))).scalars().all()
-    fields = [column.name for column in Station.__table__.columns]
-    existing = [{field: getattr(row, field) for field in fields} for row in rows]
+    existing = await station_rows(db)
     registry = load_registry()
     added, updates = plan_merge(existing, [enrich(station, registry) for station in incoming])
     if not dry_run:

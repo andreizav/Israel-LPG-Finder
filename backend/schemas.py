@@ -1,5 +1,5 @@
-from datetime import datetime
-from typing import Annotated, Optional
+from datetime import date, date as day, datetime, timedelta
+from typing import Annotated, Literal, Optional
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator
 
@@ -45,6 +45,14 @@ class StationUpdate(StationFields):
     pass
 
 
+class PriceResponse(BaseModel):
+    source: str
+    kind: str
+    price: float
+    date: str
+    checked_at: datetime
+
+
 class StationResponse(BaseModel):
     """Stored rows are returned as they are, so one old row can never break the whole list."""
 
@@ -67,6 +75,22 @@ class StationResponse(BaseModel):
     phone: Optional[str] = None
     station_number: Optional[int] = None
     location_verified: Optional[bool] = None
+    hours_week: Optional[str] = None
+    hours_friday: Optional[str] = None
+    hours_saturday: Optional[str] = None
+    gas_available: Optional[bool] = None
+    gas_date: Optional[date] = None
+    prices: list[PriceResponse] = []
+
+
+class SourceReport(BaseModel):
+    source: str
+    ok: bool
+    prices: int = 0
+    stations_added: int = 0
+    # Newest price date in the source, DD.MM.YYYY.
+    newest: Optional[str] = None
+    error: Optional[Literal["unreachable", "changed"]] = None
 
 
 class ImportReport(BaseModel):
@@ -77,3 +101,18 @@ class ImportReport(BaseModel):
     updated: list[str]
     unchanged: int
     skipped: int
+
+
+class ChainPriceEntry(BaseModel):
+    source: Literal["paz", "dor-alon"]
+    price: float = Field(ge=1, le=15)
+    eilat: Optional[float] = Field(default=None, ge=1, le=15)
+    date: day
+
+    @field_validator("date")
+    @classmethod
+    def not_in_the_future(cls, value: day) -> day:
+        # One day of tolerance: the server may still be in yesterday.
+        if value > day.today() + timedelta(days=1):
+            raise ValueError("date is in the future")
+        return value

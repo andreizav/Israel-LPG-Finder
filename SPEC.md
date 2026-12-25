@@ -8,12 +8,17 @@
 ## Data rules
 - The database starts empty; stations are loaded only by a user action (built-in list, file, form) or `seed.py`.
 - One merge rule for every source (`backend/importer.py`): match by name, then by distance and brand; nothing is deleted; an older or undated price never replaces a dated one; an approximate point is replaced by an exact one.
-- Price dates are `DD.MM.YYYY`. A price is fresh for 90 days.
+- Price dates are `DD.MM.YYYY`. A price is fresh for 45 days.
+- Shown price: fresh `pump` (the newest of the community and this app) → `list` → `estimate` → `max` → old ones. "Confirmed" needs another source within 0.15 ₪; "disagree" means 0.50 ₪ or more.
+- `station_prices` keeps one row per station, source, kind and date; it follows a rename and a delete of its station.
 - myLPG.eu data is for personal use: never commit or scrape it.
 
 ## API (`/api/stations`)
 - `GET ""`, `GET|PUT|DELETE /{name}`, `POST ""`; name conflicts answer 409.
 - `POST /load-bundled`; `POST /import?filename=&dry_run=` with the raw file as `application/octet-stream`.
+
+- `POST /api/prices/refresh`: reads the community table and the Delek page once (repeat within 5 minutes returns the same report; a running one answers 409). Each source fails on its own. Unknown stations with a price are added.
+- `POST /api/prices/chain` `{source: paz|dor-alon, price, eilat?, date}`: a price typed by a person, for all stations of the chain that are in the register.
 
 ## PWA
 - `ngsw-config.json`: app files are stored on install; `/api/stations` is network-first (4 s) with the saved copy as a fallback; seen map tiles are kept for 7 days.

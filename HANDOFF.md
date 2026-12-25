@@ -6,17 +6,17 @@ Compact disk sync between **Antigravity IDE** and **Claude Code**. Keep under 40
 - 2026-12-25 **data:** 69 stations (was 63: one duplicate merged, 7 added from OpenStreetMap); 56 have exact points, 55 of them from the Ministry of Energy register. Prices are the old ones (January 2026 or earlier).
 - 2026-12-25 **backend:** file import (GPX/KML/CSV/JSON/ZIP) with preview, built-in list by button, safe rename, input checks, no CORS (same origin only).
 - 2026-12-25 **PWA:** service worker, install button, offline list with its date, update prompt. Android moved to `archive/` (owner does not plan to use it), Capacitor removed.
-- 2026-12-25 **prices:** December lists of Paz (4.53), Delek (4.36) and Dor Alon (5.61 recommended maximum, Eilat 4.76) in `src/shared/chain-prices.ts`; refresh monthly. Sonol, Ten, Mika, Tapuz: no readable list found.
+- 2026-12-25 **prices from several sources:** `backend/sources.py` + `prices.py`, button "Update prices" (community table + Delek), Paz and Dor Alon typed once a month on the "Data" page (their sites block programs; do not work around it). Station page lists all prices, hours, gas status and has a price report form.
 - 2026-12-25 **UI:** rewritten: list + map, distance/price/city sort, Hebrew/Russian/English, dark theme, station editing, no CDN scripts; the first load is 308 kB instead of 729 kB.
 
 ## Verification
-- `npm test` (7), `python -m pytest` (15), `ng build`; API and UI flows against a throwaway PostgreSQL that had the old table. Install, offline and update checked in headless Chrome. Visual check is manual (owner).
-- Import was tested on self-made files; a real myLPG.eu file was not tried.
+- `npm test` (12), `python -m pytest` (23), `ng build`; refresh, rename, delete and the UI checked against a throwaway PostgreSQL with a copy of the live list. Visual check is manual (owner).
+- The owner's real myLPG.eu file was loaded: 79 points, names only, no prices.
 
 ## Notes
 - No login for now: owner's decision. The Mac copy in Servel is stopped (it could not reach its database); the NUC is the real one.
-- The 69 stations are already in the NUC database, added through the old version; after a deploy names, points and phones are filled in.
+- The NUC database is the only copy of user data; back up `GET /api/stations` before bulk edits (`~/Documents/lpg-finder-backup`).
 - myLPG.eu forbids automated copying: the owner downloads the file by hand and loads it on the "Data" page.
 
 ## Next Atomic Step
-- Load a fresh myLPG.eu GPX in the app and check the prices; then see `SPEC.md` backlog.
+- Owner decides: automatic daily refresh (needs consent by `Action-First`), removing misplaced imported points. In January type the new Paz and Dor Alon prices.

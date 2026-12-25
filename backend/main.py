@@ -5,6 +5,7 @@ import os
 from pathlib import PurePosixPath
 
 from database import engine
+from prices import router as prices_router
 from routers import router
 from services import prepare_schema
 from static_files import NO_CACHE, AppFiles
@@ -21,6 +22,7 @@ async def lifespan(app: FastAPI):
 app = FastAPI(title="Israel LPG Finder API", lifespan=lifespan)
 
 app.include_router(router)
+app.include_router(prices_router)
 
 @app.get("/api/health")
 def read_root():

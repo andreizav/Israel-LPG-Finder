@@ -18,6 +18,41 @@ export interface LPGStation {
   station_number?: number | null;
   /** `false`: the point on the map is approximate. */
   location_verified?: boolean | null;
+  hours_week?: string | null;
+  hours_friday?: string | null;
+  hours_saturday?: string | null;
+  gas_available?: boolean | null;
+  /** YYYY-MM-DD */
+  gas_date?: string | null;
+  prices?: StationPrice[];
+}
+
+export type PriceKind = 'pump' | 'list' | 'max' | 'estimate';
+
+export interface StationPrice {
+  source: string;
+  kind: PriceKind;
+  price: number;
+  /** DD.MM.YYYY */
+  date: string;
+  checked_at?: string;
+}
+
+export interface SourceReport {
+  source: string;
+  ok: boolean;
+  prices: number;
+  stations_added: number;
+  newest: string | null;
+  error: 'unreachable' | 'changed' | null;
+}
+
+export interface ChainPriceEntry {
+  source: 'paz' | 'dor-alon';
+  price: number;
+  eilat: number | null;
+  /** YYYY-MM-DD */
+  date: string;
 }
 
 export interface ImportReport {

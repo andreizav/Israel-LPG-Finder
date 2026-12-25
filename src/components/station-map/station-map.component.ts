@@ -7,7 +7,7 @@ import L from 'leaflet';
 import { I18nService } from '../../services/i18n.service';
 import { LocationService } from '../../services/location.service';
 import { createMap } from '../../shared/map';
-import { priceText, shownPrice } from '../../shared/station-utils.ts';
+import { gasReport, priceText, shownPrice } from '../../shared/station-utils.ts';
 import { LPGStation } from '../../types.ts';
 
 const LABELS_FROM_ZOOM = 10;
@@ -86,7 +86,7 @@ export class StationMapComponent {
     this.markers.clear();
     for (const station of stations) {
       const price = shownPrice(station, now);
-      const muted = !price || price.kind === 'old' || !!station.status;
+      const muted = !price?.fresh || !!station.status || gasReport(station, now)?.available === false;
       // Text only, no station names: this HTML is not escaped by Angular.
       const label = price ? priceText(price) : 'LPG';
       const marker = L.marker(station, {

@@ -1,7 +1,7 @@
 import { computed, effect, Injectable, signal } from '@angular/core';
 
-import { formatDate, parseDate, priceAgeDays } from '../shared/station-utils.ts';
-import { LPGStation } from '../types.ts';
+import { ageDays } from '../shared/station-utils.ts';
+import { LPGStation, PriceKind } from '../types.ts';
 
 export type Lang = 'he' | 'ru' | 'en';
 const STORAGE_KEY = 'lpg.lang';
@@ -45,14 +45,50 @@ const PHRASES = {
   km: ['ק״מ', 'км', 'km'],
   perLitre: ['לליטר', 'за литр', 'per litre'],
   noPrice: ['אין מחיר', 'Цены нет', 'No price'],
-  chainList: ['מחירון הרשת', 'Прайс сети', 'Chain price list'],
-  chainMax: ['מחיר מרבי מומלץ של הרשת', 'Рекомендованный максимум сети', 'Recommended maximum of the chain'],
-  chainHint: [
-    'המחיר בתחנה עשוי להיות שונה.',
-    'На самой станции цена может отличаться.',
-    'The price at the pump may differ.',
+  pricesTitle: ['מחירים לפי מקור', 'Цены из разных источников', 'Prices by source'],
+  kindPump: ['דווח בתחנה', 'На станции', 'At the pump'],
+  kindList: ['מחירון הרשת', 'Прайс сети', 'Chain price list'],
+  kindMax: ['מחיר מרבי של הרשת', 'Максимум сети', 'Chain maximum'],
+  kindEstimate: ['הערכה', 'Оценка', 'Estimate'],
+  source_station: ['משתמשי האפליקציה', 'Введено в приложении', 'Entered in this app'],
+  source_community: ['קהילת נהגי הגפ״מ', 'Сообщество водителей', 'Drivers’ community'],
+  source_paz: ['אתר פז', 'Сайт Paz', 'Paz website'],
+  source_delek: ['אתר דלק', 'Сайт Delek', 'Delek website'],
+  'source_dor-alon': ['אתר דור אלון', 'Сайт Dor Alon', 'Dor Alon website'],
+  agree: ['מקור נוסף מאשר', 'Подтверждает другой источник', 'Confirmed by another source'],
+  differ: ['המקורות חלוקים, כדאי לבדוק', 'Источники расходятся, лучше уточнить', 'Sources disagree, better check'],
+  refresh: ['עדכון מחירים', 'Обновить цены', 'Update prices'],
+  refreshing: ['בודק מקורות…', 'Проверяю источники…', 'Checking sources…'],
+  refreshHint: [
+    'בודק את טבלת קהילת הנהגים ואת אתר דלק. נמשך כמה שניות.',
+    'Проверяет таблицу сообщества водителей и сайт Delek. Это несколько секунд.',
+    'Checks the drivers’ community table and the Delek website. Takes a few seconds.',
   ],
-  lastSeen: ['המחיר האחרון שנראה בתחנה', 'Последняя известная цена на станции', 'Last price seen at the pump'],
+  chainTitle: ['מחיר רשת: פז ודור אלון', 'Цена сети: Paz и Dor Alon', 'Chain price: Paz and Dor Alon'],
+  chainHint: [
+    'האתרים האלה חוסמים בדיקה אוטומטית. פתחו את העמוד, העתיקו את מחיר הגפ״מ, והוא יעודכן בכל תחנות הרשת. מספיק פעם בחודש.',
+    'Эти сайты не пускают автоматическую проверку. Открой страницу, перепиши цену газа, и она появится у всех станций сети. Достаточно раза в месяц.',
+    'These sites block automatic checks. Open the page, copy the LPG price, and every station of the chain gets it. Once a month is enough.',
+  ],
+  openPage: ['פתיחת המחירון', 'Открыть прайс', 'Open the price list'],
+  eilatPrice: ['באילת, אם מופיע', 'В Эйлате, если указана', 'In Eilat, if given'],
+  validFrom: ['בתוקף מ־', 'Действует с', 'Valid from'],
+  updatedStations: ['תחנות עודכנו', 'Обновлено станций', 'Stations updated'],
+  checked: ['נבדק', 'Проверено', 'Checked'],
+  neverChecked: ['המחירים עוד לא נבדקו.', 'Цены ещё не проверялись.', 'Prices have not been checked yet.'],
+  refreshFailed: ['העדכון נכשל. נסו שוב.', 'Обновить цены не удалось. Попробуйте ещё раз.', 'Prices could not be updated. Try again.'],
+  someFailed: ['חלק מהמקורות לא ענו', 'Ответили не все источники', 'Some sources did not answer'],
+  unreachable: ['לא זמין', 'не отвечает', 'not available'],
+  changed: ['האתר השתנה', 'сайт изменился', 'the website has changed'],
+  newStations: ['תחנות חדשות', 'новых станций', 'new stations'],
+  report: ['עדכון המחיר שלך', 'Сообщить цену', 'Report the price'],
+  reportHint: ['המחיר שראית עכשיו בתחנה, ₪ לליטר', 'Цена, которую видишь сейчас на станции, ₪ за литр', 'The price you see at the station now, ₪ per litre'],
+  hours: ['שעות פעילות', 'Часы работы', 'Opening hours'],
+  weekdays: ['א׳–ה׳', 'Вс–Чт', 'Sun–Thu'],
+  friday: ['שישי', 'Пятница', 'Friday'],
+  saturday: ['שבת', 'Суббота', 'Saturday'],
+  gasYes: ['יש גז לפי דיווח מ־', 'Газ был', 'Gas was available on'],
+  gasNo: ['אין גז לפי דיווח מ־', 'Газа не было', 'No gas on'],
   oldPrice: ['מחיר ישן', 'Старая цена', 'Old price'],
   priceDate: ['המחיר מתאריך', 'Цена на', 'Price as of'],
   navigate: ['ניווט', 'Маршрут', 'Navigate'],
@@ -117,9 +153,9 @@ const PHRASES = {
     'GPX, KML, CSV, JSON or ZIP. Known stations are updated, new ones are added, nothing is deleted.',
   ],
   mylpgHint: [
-    'רשימה עם מחירים אפשר להוריד לשימוש אישי מאתר myLPG.eu: בחרו GPX ואז בחרו כאן את הקובץ.',
-    'Список с ценами можно скачать для себя на сайте myLPG.eu: выберите GPX, затем укажите файл здесь.',
-    'You can download a list with prices for personal use from myLPG.eu: choose GPX, then pick the file here.',
+    'רשימת תחנות אפשר להוריד לשימוש אישי מאתר myLPG.eu (GPX). אין בקובץ מחירים.',
+    'Список станций можно скачать для себя на myLPG.eu (GPX). Цен в этом файле нет.',
+    'A station list for personal use can be downloaded from myLPG.eu (GPX). It has no prices.',
   ],
   openMylpg: ['פתיחת myLPG.eu', 'Открыть myLPG.eu', 'Open myLPG.eu'],
   chooseFile: ['בחירת קובץ', 'Выбрать файл', 'Choose a file'],
@@ -146,9 +182,9 @@ const PHRASES = {
   ],
   sources: ['מקורות', 'Источники', 'Sources'],
   sourcesText: [
-    'מיקומים, כתובות וטלפונים: משרד האנרגיה, data.gov.il. חלק מהתחנות: © תורמי OpenStreetMap, רישיון ODbL.',
-    'Координаты, адреса и телефоны: Минэнерго Израиля, data.gov.il. Часть станций: © участники OpenStreetMap, лицензия ODbL.',
-    'Locations, addresses and phones: Israel Ministry of Energy, data.gov.il. Some stations: © OpenStreetMap contributors, ODbL.',
+    'מיקומים, כתובות וטלפונים: משרד האנרגיה, data.gov.il. חלק מהתחנות: © תורמי OpenStreetMap, רישיון ODbL. מחירים, שעות ומצב הגז: אתרי הרשתות וקהילת',
+    'Координаты, адреса и телефоны: Минэнерго Израиля, data.gov.il. Часть станций: © участники OpenStreetMap, лицензия ODbL. Цены, часы и наличие газа: сайты сетей и сообщество',
+    'Locations, addresses and phones: Israel Ministry of Energy, data.gov.il. Some stations: © OpenStreetMap contributors, ODbL. Prices, hours and gas status: chain websites and the community',
   ],
 } as const;
 
@@ -218,13 +254,20 @@ export class I18nService {
     return new Intl.DateTimeFormat(this.lang(), { dateStyle: 'short', timeStyle: 'short' }).format(date);
   }
 
-  priceAge(station: LPGStation): string {
-    const days = priceAgeDays(station, new Date());
+  age(value: string): string {
+    const days = ageDays(value, new Date());
     if (days === null) return '';
     const format = new Intl.RelativeTimeFormat(this.lang(), { numeric: 'auto' });
     if (days < 31) return format.format(-days, 'day');
-    if (days < 365) return format.format(-Math.round(days / 30.4), 'month');
-    const date = parseDate(station.last_updated);
-    return date ? formatDate(date) : '';
+    return days < 365 ? format.format(-Math.round(days / 30.4), 'month') : value;
+  }
+
+  priceKind(kind: PriceKind): string {
+    return this.t(({ pump: 'kindPump', list: 'kindList', max: 'kindMax', estimate: 'kindEstimate' } as const)[kind]);
+  }
+
+  sourceName(source: string): string {
+    const key = `source_${source}`;
+    return key in PHRASES ? this.t(key as Phrase) : source;
   }
 }

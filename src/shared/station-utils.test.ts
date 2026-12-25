@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import type { LPGStation } from '../types.ts';
-import { distanceKm, formatDate, hasFreshPrice, matchesQuery, parseDate, savedCopyDate, shownPrice, sortStations } from './station-utils.ts';
+import type { LPGStation, StationPrice } from '../types.ts';
+import { allPrices, distanceKm, formatDate, gasReport, lastCheck, matchesQuery, parseDate, savedCopyDate, shownPrice, sortStations } from './station-utils.ts';
 
 const now = new Date(2026, 11, 25);
 const station = (name: string, more: Partial<LPGStation> = {}): LPGStation => ({
@@ -17,12 +17,6 @@ test('distance Tel Aviv to Haifa', () => {
 test('dates survive a round trip and garbage is rejected', () => {
   assert.equal(formatDate(parseDate('01.12.2026')!), '01.12.2026');
   assert.equal(parseDate('soon'), null);
-});
-
-test('a price without a date is not fresh', () => {
-  assert.equal(hasFreshPrice(station('a', { price_ils: 4 }), now), false);
-  assert.equal(hasFreshPrice(station('a', { price_ils: 4, last_updated: '01.12.2026' }), now), true);
-  assert.equal(hasFreshPrice(station('a', { price_ils: 4, last_updated: '01.01.2026' }), now), false);
 });
 
 test('search ignores Hebrew quote marks and word order', () => {
@@ -52,17 +46,45 @@ test('only an old reply counts as a saved copy', () => {
   assert.equal(savedCopyDate(old.toUTCString(), now)?.getTime(), old.getTime());
 });
 
-test('chain price fills in for an old one, never for a fresh one', () => {
-  const old = { price_ils: 3, last_updated: '01.01.2026', station_number: 1 };
-  assert.deepEqual([shownPrice(station('a', old), now)?.kind, shownPrice(station('a', old), now)?.value], ['list', 4.53]);
-  assert.equal(shownPrice(station('a', { ...old, last_updated: '20.12.2026' }), now)?.kind, 'station');
-  assert.equal(shownPrice(station('a', { ...old, station_number: null }), now)?.kind, 'old');
-  assert.equal(shownPrice(station('a', { ...old, brand: 'Ten' }), now)?.kind, 'old');
-  assert.equal(shownPrice(station('a', { station_number: 1 }), new Date(2027, 2, 1)), null);
+const price = (kind: StationPrice['kind'], value: number, date: string, source = kind as string): StationPrice => ({
+  source, kind, price: value, date,
 });
 
-test('Eilat has its own price or none', () => {
-  const eilat = { lat: 29.57, station_number: 1 };
-  assert.equal(shownPrice(station('a', { ...eilat, brand: 'Dor Alon' }), now)?.value, 4.76);
-  assert.equal(shownPrice(station('a', eilat), now), null);
+test('a recent price at the pump beats lists and estimates, an old one does not', () => {
+  const others = [price('list', 4.5, '01.12.2026'), price('estimate', 4.6, '25.12.2026'), price('max', 5.6, '01.12.2026')];
+  const recent = station('a', { prices: [...others, price('pump', 3.7, '10.12.2026')] });
+  assert.deepEqual([shownPrice(recent, now)?.price, shownPrice(recent, now)?.check], [3.7, 'differ']);
+  const old = station('a', { prices: [...others, price('pump', 3.7, '10.06.2026')] });
+  assert.deepEqual([shownPrice(old, now)?.price, shownPrice(old, now)?.check], [4.5, 'agree']);
+  assert.deepEqual(allPrices(old, now).map((p) => p.kind), ['list', 'estimate', 'max', 'pump']);
+});
+
+test('the newest price at the pump wins whoever reported it', () => {
+  const both = station('a', { price_ils: 4, last_updated: '24.12.2026', prices: [price('pump', 5, '20.12.2026')] });
+  assert.equal(shownPrice(both, now)?.source, 'station');
+});
+
+test('only an old or undated price is shown as not fresh', () => {
+  assert.equal(shownPrice(station('a', { price_ils: 4 }), now)?.fresh, false);
+  assert.equal(shownPrice(station('a', { price_ils: 4, last_updated: '01.01.2026' }), now)?.fresh, false);
+  assert.equal(shownPrice(station('a'), now), null);
+});
+
+test('a maximum never confirms a price', () => {
+  const s = station('a', { prices: [price('pump', 5.6, '20.12.2026'), price('max', 5.6, '01.12.2026')] });
+  assert.equal(shownPrice(s, now)?.check, null);
+});
+
+test('a source does not confirm itself', () => {
+  const prices = [price('pump', 5, '20.12.2026', 'community'), price('estimate', 5, '25.12.2026', 'community')];
+  assert.equal(shownPrice(station('a', { prices }), now)?.check, null);
+});
+
+test('gas reports expire and the last check is found', () => {
+  assert.deepEqual(gasReport(station('a', { gas_available: false, gas_date: '2026-12-20' }), now), {
+    available: false, date: '20.12.2026',
+  });
+  assert.equal(gasReport(station('a', { gas_available: true, gas_date: '2026-11-20' }), now), null);
+  const checked = { ...price('estimate', 4, '01.12.2026', 'community'), checked_at: '2026-12-25T10:00:00Z' };
+  assert.equal(lastCheck([station('a'), station('b', { prices: [checked] })])?.toISOString(), '2026-12-25T10:00:00.000Z');
 });

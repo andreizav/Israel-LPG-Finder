@@ -4,8 +4,10 @@ import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/cor
 import { I18nService } from '../../services/i18n.service';
 import { PwaService } from '../../services/pwa.service';
 import { StationService } from '../../services/station.service';
+import { SOURCE_LINKS } from '../../shared/source-links';
+import { formatDate } from '../../shared/station-utils.ts';
 import { PageComponent } from '../../shared/page.component';
-import { ImportReport } from '../../types.ts';
+import { ChainPriceEntry, ImportReport, SourceReport } from '../../types.ts';
 
 @Component({
   selector: 'app-data-page',
@@ -24,6 +26,62 @@ import { ImportReport } from '../../types.ts';
           }
         </section>
       }
+
+      <section class="panel space-y-3">
+        <h2 class="text-lg font-semibold">{{ i18n.t('refresh') }}</h2>
+        <p class="text-muted">{{ i18n.t('refreshHint') }}</p>
+        <button type="button" class="btn btn-main" [disabled]="stations.refreshing()" (click)="stations.refreshPrices()">
+          {{ i18n.t(stations.refreshing() ? 'refreshing' : 'refresh') }}
+        </button>
+        @if (stations.refreshReports(); as reports) {
+          <ul class="space-y-1 rounded-xl bg-soft p-4" role="status">
+            @for (r of reports; track r.source) {
+              <li class="flex justify-between gap-3">
+                <span>{{ i18n.sourceName(r.source) }}
+                  @if (r.newest) { <span class="text-sm text-muted">{{ r.newest }}</span> }
+                </span>
+                @if (r.ok) {
+                  <span class="text-end"><b class="font-semibold">{{ r.prices }}</b>
+                    @if (r.stations_added) { · {{ i18n.t('newStations') }}: {{ r.stations_added }} }</span>
+                } @else { <span class="text-danger">{{ i18n.t(r.error ?? 'unreachable') }}</span> }
+              </li>
+            }
+          </ul>
+        }
+        @if (stations.refreshFailed()) { <p class="font-medium text-danger" role="alert">{{ i18n.t('refreshFailed') }}</p> }
+      </section>
+
+      <section class="panel space-y-3">
+        <h2 class="text-lg font-semibold">{{ i18n.t('chainTitle') }}</h2>
+        <p class="text-muted">{{ i18n.t('chainHint') }}</p>
+        <form class="space-y-3" (submit)="saveChain($event)">
+          <div class="flex gap-4">
+            @for (c of chains; track c) {
+              <label class="flex min-h-11 items-center gap-2">
+                <input type="radio" name="chain" [value]="c" [checked]="chain() === c" (change)="chain.set(c)" />
+                {{ c === 'paz' ? 'Paz' : 'Dor Alon' }}
+              </label>
+            }
+          </div>
+          <a class="btn btn-soft" [href]="links[chain()]" target="_blank" rel="noopener">{{ i18n.t('openPage') }}</a>
+          <div class="grid gap-3 sm:grid-cols-3">
+            <label>{{ i18n.t('priceField') }}
+              <input class="field" name="price" type="number" inputmode="decimal" min="1" max="15" step="0.01" required />
+            </label>
+            <label>{{ i18n.t('eilatPrice') }}
+              <input class="field" name="eilat" type="number" inputmode="decimal" min="1" max="15" step="0.01" />
+            </label>
+            <label>{{ i18n.t('validFrom') }}
+              <input class="field" name="date" type="date" [value]="monthStart" [max]="today" required />
+            </label>
+          </div>
+          <button class="btn btn-main" [disabled]="busy()">{{ i18n.t('save') }}</button>
+          @if (chainSaved(); as r) {
+            <p role="status">{{ i18n.sourceName(r.source) }}. {{ i18n.t('updatedStations') }}: {{ r.prices }}</p>
+          }
+          @if (chainFailed()) { <p class="font-medium text-danger" role="alert">{{ i18n.t('saveFailed') }}</p> }
+        </form>
+      </section>
 
       <section class="panel space-y-3">
         <h2 class="text-lg font-semibold">{{ i18n.t('importTitle') }}</h2>
@@ -49,7 +107,7 @@ import { ImportReport } from '../../types.ts';
               <dt>{{ i18n.t('withPrice') }}</dt><dd class="font-semibold">{{ r.with_price }}</dd>
               @if (r.skipped) { <dt>{{ i18n.t('skipped') }}</dt><dd class="font-semibold">{{ r.skipped }}</dd> }
             </dl>
-            @if (!r.with_price) { <p class="mt-2 text-warn">{{ i18n.t('fileNoPrices') }}</p> }
+            @if (!r.with_price) { <p class="mt-2 text-muted">{{ i18n.t('fileNoPrices') }}</p> }
             @if (r.dry_run) {
               @if (r.added.length || r.updated.length) {
                 <button type="button" class="btn btn-main mt-3 w-full" [disabled]="busy()" (click)="apply()">
@@ -72,7 +130,8 @@ import { ImportReport } from '../../types.ts';
 
       <section class="panel">
         <h2 class="mb-1 font-semibold">{{ i18n.t('sources') }}</h2>
-        <p class="text-sm text-muted">{{ i18n.t('sourcesText') }}</p>
+        <p class="text-sm text-muted">{{ i18n.t('sourcesText') }}
+          <a class="underline" [href]="links['community']" target="_blank" rel="noopener">תחנות גפ״מ קרובות אלי</a>.</p>
       </section>
     </app-page>
   `,
@@ -80,7 +139,15 @@ import { ImportReport } from '../../types.ts';
 export class DataPageComponent {
   protected readonly i18n = inject(I18nService);
   protected readonly pwa = inject(PwaService);
-  private readonly stations = inject(StationService);
+  protected readonly links = SOURCE_LINKS;
+  protected readonly chains: readonly ChainPriceEntry['source'][] = ['paz', 'dor-alon'];
+  protected readonly chain = signal<ChainPriceEntry['source']>('paz');
+  protected readonly chainSaved = signal<SourceReport | null>(null);
+  protected readonly chainFailed = signal(false);
+  protected readonly today = formatDate(new Date()).split('.').reverse().join('-');
+  /** Chains change their lists on the first of the month. */
+  protected readonly monthStart = `${this.today.slice(0, 8)}01`;
+  protected readonly stations = inject(StationService);
   protected readonly busy = signal(false);
   protected readonly report = signal<ImportReport | null>(null);
   protected readonly error = signal<string | null>(null);
@@ -100,6 +167,29 @@ export class DataPageComponent {
 
   protected loadBundled(): Promise<void> {
     return this.run(() => this.stations.loadBundled());
+  }
+
+  protected async saveChain(event: Event): Promise<void> {
+    event.preventDefault();
+    const form = event.target as HTMLFormElement;
+    const data = new FormData(form);
+    this.busy.set(true);
+    this.chainSaved.set(null);
+    this.chainFailed.set(false);
+    try {
+      const entry = {
+        source: this.chain(),
+        price: Number(data.get('price')),
+        eilat: Number(data.get('eilat')) || null,
+        date: String(data.get('date')),
+      };
+      this.chainSaved.set(await this.stations.setChainPrice(entry));
+      for (const name of ['price', 'eilat']) (form.elements.namedItem(name) as HTMLInputElement).value = '';
+    } catch {
+      this.chainFailed.set(true);
+    } finally {
+      this.busy.set(false);
+    }
   }
 
   private async run(action: () => Promise<ImportReport>): Promise<void> {

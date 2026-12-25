@@ -4,7 +4,7 @@ import { RouterLink } from '@angular/router';
 import { I18nService } from '../../services/i18n.service';
 import { LocationService } from '../../services/location.service';
 import { IconComponent } from '../../shared/icon.component';
-import { distanceKm, priceText, shownPrice, wazeLink } from '../../shared/station-utils.ts';
+import { distanceKm, gasReport, priceText, shownPrice, wazeLink } from '../../shared/station-utils.ts';
 import { LPGStation } from '../../types.ts';
 
 @Component({
@@ -27,16 +27,22 @@ import { LPGStation } from '../../types.ts';
         </p>
         <p class="mt-2">
           @if (price(); as p) {
-            <span class="text-lg font-semibold" [class.text-brand]="p.kind === 'station'" [class.text-muted]="p.kind === 'old'">
+            <span class="text-lg font-semibold" [class.text-brand]="p.fresh && p.kind === 'pump'" [class.text-muted]="!p.fresh">
               <bdi>{{ text(p) }} ₪</bdi>
             </span>
             <span class="ms-1.5 text-sm text-muted">
-              {{ p.kind === 'list' || p.kind === 'max' ? i18n.t('chainList') : i18n.priceAge(s) }}
+              {{ p.kind === 'pump' ? i18n.age(p.date) : i18n.priceKind(p.kind) }}
             </span>
           } @else {
             <span class="text-sm text-muted">{{ i18n.t('noPrice') }}</span>
           }
         </p>
+        @if (price()?.check; as check) {
+          <p class="text-sm" [class.text-muted]="check === 'agree'" [class.text-warn]="check === 'differ'">
+            {{ check === 'agree' ? '✓ ' : '' }}{{ i18n.t(check) }}
+          </p>
+        }
+        @if (noGas(); as date) { <p class="mt-1 text-sm font-medium text-danger">{{ i18n.t('gasNo') }} <bdi>{{ date }}</bdi></p> }
         @if (s.status) {
           <p class="mt-1 text-sm font-medium text-danger">{{ i18n.statusText(s.status) }}</p>
         } @else if (s.location_verified === false) {
@@ -56,6 +62,10 @@ export class StationCardComponent {
   private readonly location = inject(LocationService);
   protected readonly price = computed(() => shownPrice(this.station(), new Date()));
   protected readonly text = priceText;
+  protected readonly noGas = computed(() => {
+    const report = gasReport(this.station(), new Date());
+    return report && !report.available ? report.date : null;
+  });
   protected readonly waze = computed(() => wazeLink(this.station()));
   protected readonly distance = computed(() => {
     const me = this.location.position();

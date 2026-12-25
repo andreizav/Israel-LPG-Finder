@@ -1,9 +1,10 @@
-import type { LPGStation, Point } from '../types.ts';
-import { CHAIN_PRICES } from './chain-prices.ts';
+import type { LPGStation, Point, StationPrice } from '../types.ts';
 
 export type SortMode = 'near' | 'price' | 'city';
 
-export const FRESH_PRICE_DAYS = 90;
+/** LPG prices change every month, so an older one says little about today. */
+export const FRESH_PRICE_DAYS = 45;
+const GAS_REPORT_DAYS = 14;
 const DAY = 86_400_000;
 
 export function distanceKm(a: Point, b: Point): number {
@@ -24,45 +25,71 @@ export function formatDate(date: Date): string {
   return `${two(date.getDate())}.${two(date.getMonth() + 1)}.${date.getFullYear()}`;
 }
 
-export function priceAgeDays(station: LPGStation, now: Date): number | null {
-  const date = parseDate(station.last_updated);
-  return station.price_ils && date ? Math.max(0, Math.floor((now.getTime() - date.getTime()) / DAY)) : null;
+export function ageDays(date: string | null | undefined, now: Date): number | null {
+  const parsed = parseDate(date);
+  return parsed ? Math.max(0, Math.floor((now.getTime() - parsed.getTime()) / DAY)) : null;
 }
 
-export function hasFreshPrice(station: LPGStation, now: Date): boolean {
-  const age = priceAgeDays(station, now);
-  return age !== null && age <= FRESH_PRICE_DAYS;
+const isFresh = (price: StationPrice, now: Date) => (ageDays(price.date, now) ?? Infinity) <= FRESH_PRICE_DAYS;
+
+export interface ShownPrice extends StationPrice {
+  fresh: boolean;
+  /** How the other current sources compare; `null` when there is nothing to compare with. */
+  check: 'agree' | 'differ' | null;
 }
 
-/** Chains publish monthly; after this the list says nothing about today. */
-const CHAIN_PRICE_DAYS = 45;
-const EILAT_LAT = 29.7;
-
-export interface ShownPrice {
-  value: number;
-  /** `station`: recent, seen at the pump; `list`/`max`: price list of the chain; `old`: at the pump long ago. */
-  kind: 'station' | 'list' | 'max' | 'old';
-  /** DD.MM.YYYY */
-  date: string | null;
-  source?: string;
-}
-
-/** The most useful price known today. */
-export function shownPrice(station: LPGStation, now: Date): ShownPrice | null {
-  const own = station.price_ils;
-  const date = station.last_updated ?? null;
-  if (own && hasFreshPrice(station, now)) return { value: own, kind: 'station', date };
-  // The register number proves the chain; other brands were typed in by people.
-  const chain = station.station_number ? CHAIN_PRICES[station.brand] : undefined;
-  if (chain && now.getTime() - parseDate(chain.date)!.getTime() < CHAIN_PRICE_DAYS * DAY) {
-    const value = station.lat < EILAT_LAT ? chain.eilat : chain.price;
-    if (value) return { value, kind: chain.kind, date: chain.date, source: chain.source };
+/** Every known price, the most useful first: seen at the pump, then the chain, then a calculation. */
+export function allPrices(station: LPGStation, now: Date): StationPrice[] {
+  const prices = [...(station.prices ?? [])];
+  if (station.price_ils) {
+    // Typed in by the users of this app; an undated one counts as old.
+    prices.push({ source: 'station', kind: 'pump', price: station.price_ils, date: station.last_updated ?? '' });
   }
-  return own ? { value: own, kind: 'old', date } : null;
+  const order = { pump: 0, list: 1, estimate: 2, max: 3 };
+  const rank = (p: StationPrice) => (isFresh(p, now) ? order[p.kind] : 10);
+  const time = (p: StationPrice) => parseDate(p.date)?.getTime() ?? 0;
+  return prices.sort((a, b) => rank(a) - rank(b) || time(b) - time(a));
 }
 
-export function priceText(price: ShownPrice): string {
-  return { station: '', old: '', list: '≈ ', max: '≤ ' }[price.kind] + price.value.toFixed(2);
+const AGREE = 0.15;
+const DIFFER = 0.5;
+
+export function shownPrice(station: LPGStation, now: Date): ShownPrice | null {
+  const [best, ...others] = allPrices(station, now);
+  if (!best) return null;
+  const fresh = isFresh(best, now);
+  // A maximum says only what the price cannot exceed, and a source cannot confirm itself.
+  const gaps = others
+    .filter((p) => p.kind !== 'max' && p.source !== best.source && isFresh(p, now))
+    .map((p) => Math.abs(p.price - best.price));
+  const check =
+    !fresh || best.kind === 'max' || !gaps.length
+      ? null
+      : Math.min(...gaps) <= AGREE + 1e-9 ? 'agree' : Math.max(...gaps) >= DIFFER ? 'differ' : null;
+  return { ...best, fresh, check };
+}
+
+export function priceText(price: StationPrice): string {
+  return { pump: '', list: '≈ ', estimate: '≈ ', max: '≤ ' }[price.kind] + price.price.toFixed(2);
+}
+
+/** `null` when nobody reported lately. */
+export function gasReport(station: LPGStation, now: Date): { available: boolean; date: string } | null {
+  if (typeof station.gas_available !== 'boolean' || !station.gas_date) return null;
+  const date = station.gas_date.split('-').reverse().join('.');
+  const age = ageDays(date, now);
+  return age !== null && age <= GAS_REPORT_DAYS ? { available: station.gas_available, date } : null;
+}
+
+/** When the community table was last read; prices typed in by hand do not count. */
+export function lastCheck(stations: LPGStation[]): Date | null {
+  let latest = 0;
+  for (const s of stations) {
+    for (const p of s.prices ?? []) {
+      if (p.source === 'community') latest = Math.max(latest, Date.parse(p.checked_at ?? '') || 0);
+    }
+  }
+  return latest ? new Date(latest) : null;
 }
 
 const COPY_AFTER = 10 * 60_000;
@@ -99,12 +126,12 @@ export function sortStations(stations: LPGStation[], mode: SortMode, me: Point |
   const prices = new Map(mode === 'price' ? stations.map((s) => [s, shownPrice(s, now)]) : []);
   const priceRank = (s: LPGStation) => {
     const price = prices.get(s);
-    return !price ? 2 : price.kind === 'old' ? 1 : 0;
+    return !price ? 2 : price.fresh ? 0 : 1;
   };
   return [...stations].sort((a, b) => {
     if (mode === 'near' && me) return distanceKm(me, a) - distanceKm(me, b);
     if (mode === 'price') {
-      return priceRank(a) - priceRank(b) || (prices.get(a)?.value ?? 0) - (prices.get(b)?.value ?? 0) || byCity(a, b);
+      return priceRank(a) - priceRank(b) || (prices.get(a)?.price ?? 0) - (prices.get(b)?.price ?? 0) || byCity(a, b);
     }
     return byCity(a, b);
   });

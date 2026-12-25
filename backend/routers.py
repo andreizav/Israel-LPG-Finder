@@ -7,6 +7,7 @@ import schemas
 from database import get_db
 from importer import MAX_FILE_BYTES, ImportFileError, parse_file
 from models import Station
+from prices import with_prices
 from services import bundled_stations, merge_stations
 
 router = APIRouter(prefix="/api/stations", tags=["stations"])
@@ -21,7 +22,7 @@ async def find_station(name: str, db: AsyncSession) -> Station:
 
 @router.get("", response_model=list[schemas.StationResponse])
 async def get_stations(db: AsyncSession = Depends(get_db)):
-    return (await db.execute(select(Station))).scalars().all()
+    return await with_prices(db, (await db.execute(select(Station))).scalars().all())
 
 
 @router.post("/import", response_model=schemas.ImportReport)
@@ -52,7 +53,7 @@ async def load_bundled(db: AsyncSession = Depends(get_db)):
 
 @router.get("/{name:path}", response_model=schemas.StationResponse)
 async def get_station(name: str, db: AsyncSession = Depends(get_db)):
-    return await find_station(name, db)
+    return (await with_prices(db, [await find_station(name, db)]))[0]
 
 
 @router.post("", response_model=schemas.StationResponse, status_code=201)
@@ -60,7 +61,7 @@ async def create_station(station: schemas.StationCreate, db: AsyncSession = Depe
     row = Station(**station.model_dump())
     db.add(row)
     await commit_unique(db)
-    return row
+    return (await with_prices(db, [row]))[0]
 
 
 @router.put("/{name:path}", response_model=schemas.StationResponse)
@@ -70,7 +71,7 @@ async def update_station(name: str, station: schemas.StationUpdate, db: AsyncSes
     for field, value in station.model_dump(exclude_unset=True).items():
         setattr(row, field, value)
     await commit_unique(db)
-    return row
+    return (await with_prices(db, [row]))[0]
 
 
 @router.delete("/{name:path}")
