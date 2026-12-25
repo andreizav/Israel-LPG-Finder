@@ -77,6 +77,11 @@
   }
 }
 
+/* The credit of the map must stay above the system bar. */
+.leaflet-bottom {
+  bottom: env(safe-area-inset-bottom);
+}
+
 /* Leaflet builds its markers outside Angular templates. */
 .leaflet-container {
   font: inherit;

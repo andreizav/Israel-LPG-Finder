@@ -16,7 +16,8 @@ export class LocationService {
     try {
       const { coords } = await new Promise<GeolocationPosition>((resolve, reject) => {
         if (!navigator.geolocation) return reject(new Error('unsupported'));
-        navigator.geolocation.getCurrentPosition(resolve, reject, { timeout: 10_000, maximumAge: 60_000 });
+        // Android counts the time a person spends in the permission window as well.
+        navigator.geolocation.getCurrentPosition(resolve, reject, { timeout: 30_000, maximumAge: 60_000 });
       });
       const point = { lat: coords.latitude, lng: coords.longitude };
       this.position.set(point);

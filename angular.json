@@ -41,6 +41,19 @@
               "optimization": false,
               "extractLicenses": false,
               "sourceMap": true
+            },
+            "store": {
+              "outputHashing": "all",
+              "outputPath": {
+                "base": "./dist-store",
+                "browser": "."
+              },
+              "fileReplacements": [
+                {
+                  "replace": "src/platform/platform.ts",
+                  "with": "src/platform/platform.store.ts"
+                }
+              ]
             }
           },
           "defaultConfiguration": "production"

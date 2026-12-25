@@ -29,6 +29,7 @@ export class StationMapComponent {
   private readonly pins = L.layerGroup();
   private readonly markers = new Map<string, L.Marker>();
   private me: L.Marker | null = null;
+  private pending: { bounds: L.LatLngBounds; maxZoom: number } | null = null;
 
   constructor() {
     afterNextRender(() => {
@@ -38,7 +39,10 @@ export class StationMapComponent {
       map.on('zoomend', zoomed).on('click', () => this.selected.set(null));
       zoomed();
       // The box appears and changes size with the list/map switch.
-      const observer = new ResizeObserver(() => map.invalidateSize());
+      const observer = new ResizeObserver(() => {
+        map.invalidateSize();
+        this.fitPending(map);
+      });
       observer.observe(this.box().nativeElement);
       this.destroyRef.onDestroy(() => {
         observer.disconnect();
@@ -74,11 +78,20 @@ export class StationMapComponent {
         keyboard: false,
       }).addTo(map);
       this.me.setLatLng(point);
-      map.setView(point, 11);
+      this.pending = { bounds: L.latLngBounds([point, point]), maxZoom: 11 };
+      this.fitPending(map);
     });
   }
 
   private readonly destroyRef = inject(DestroyRef);
+
+  /** While the list covers the map, the map has no size and the right zoom cannot be counted. */
+  private fitPending(map: L.Map): void {
+    if (!this.pending || !map.getSize().x) return;
+    const { bounds, maxZoom } = this.pending;
+    this.pending = null;
+    map.fitBounds(bounds, { padding: [30, 30], maxZoom });
+  }
 
   private draw(map: L.Map, stations: LPGStation[]): void {
     const now = new Date();
@@ -104,7 +117,8 @@ export class StationMapComponent {
       this.markers.set(station.name, marker);
     }
     if (stations.length && !this.location.position()) {
-      map.fitBounds(L.latLngBounds(stations.map((s) => [s.lat, s.lng])), { padding: [30, 30], maxZoom: 13 });
+      this.pending = { bounds: L.latLngBounds(stations.map((s) => [s.lat, s.lng])), maxZoom: 13 };
+      this.fitPending(map);
     }
   }
 }

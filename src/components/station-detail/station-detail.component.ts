@@ -31,7 +31,7 @@ import { LPGStation } from '../../types.ts';
           @if (price(); as p) {
             <p class="mt-3 text-4xl font-semibold" [class.text-brand]="p.fresh && p.kind === 'pump'" [class.text-muted]="!p.fresh">
               <bdi>{{ text(p) }} ₪</bdi>
-              <span class="text-base font-normal text-muted">{{ i18n.t('perLitre') }}</span>
+              <span class="ms-1.5 text-base font-normal text-muted">{{ i18n.t('perLitre') }}</span>
             </p>
             <p class="mt-1 text-sm text-muted">
               {{ i18n.priceKind(p.kind) }}@if (p.date) {, {{ i18n.age(p.date) }}}
@@ -71,7 +71,7 @@ import { LPGStation } from '../../types.ts';
                       @if (p.date) { · {{ p.date }} }
                     </p>
                   </div>
-                  <bdi class="text-lg font-semibold">{{ text(p) }} ₪</bdi>
+                  <bdi class="whitespace-nowrap text-lg font-semibold">{{ text(p) }} ₪</bdi>
                 </li>
               }
             </ul>

@@ -27,7 +27,16 @@ The site installs to the home screen and works without a connection: the service
 
 Browsers allow this only over HTTPS with a trusted certificate (or on `localhost`), so a phone must trust the home server's `mkcert` root certificate.
 
-The former Android shell is kept in `archive/` and is not built.
+## Android app (Google Play)
+
+The same interface in a Capacitor 9 shell, without a server: stations, prices and notes live on the phone. `src/offline/` answers the
+requests of the interface with the rules of the backend, and `src/platform/` holds what differs between the two builds.
+
+```bash
+scripts/build-android.sh   # tests, build, lint, signed .aab in ~/Documents/lpg-finder-play
+```
+
+It needs JDK 21, the Android SDK and the upload key (`key/signing.properties` in that folder). The listing is in `store/`.
 
 ### Tech Stack
 

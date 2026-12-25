@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <!-- public/icon.svg, 512 units wide, placed on the visible 72dp of the icon. -->
+    <group android:scaleX="0.140625" android:scaleY="0.140625" android:translateX="18" android:translateY="18">
+        <path android:fillColor="#FFFFFF" android:pathData="M256 96c-66 0-118 52-118 117 0 86 118 203 118 203s118-117 118-203c0-65-52-117-118-117z" />
+        <path android:fillColor="#0F766E" android:pathData="M262 148c6 32 44 46 44 88a50 50 0 0 1-100 0c0-22 12-36 24-48 2 14 8 20 16 22 2-22 4-42 16-62z" />
+    </group>
+</vector>

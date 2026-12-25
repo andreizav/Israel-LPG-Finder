@@ -48,19 +48,13 @@ capacitor.config.json.timestamp
 capacitor.config.ts.timestamp
 capacitor.plugins.json
 
-# Android
-/archive/android/.gradle
-/archive/android/local.properties
-/archive/android/*/build
-/archive/android/.idea
-/archive/android/app/build
-/archive/android/build
-/archive/android/captures
-/archive/android/.externalNativeBuild
-/archive/android/.cxx
+# Android (the rest is in android/.gitignore)
+/dist-store
 *.jks
-key.properties
+*.keystore
 keystore.properties
+*.aab
+*.apk
 
 # Logs and Temporary Build Files
 build_*.txt
@@ -81,9 +75,6 @@ functions/firebase-debug.log
 # Environment Variables
 .env
 functions/src/env.ts
-
-# Capacitor Web Assets
-/archive/android/app/src/main/assets/public
 
 # Servel / Server Preview
 .servel_preview/

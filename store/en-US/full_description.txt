@@ -1,0 +1,22 @@
+Find a station that sells LPG (autogas) for your car anywhere in Israel.
+
+• Map and list of about 70 known LPG stations
+• Sort by distance, price or city, filter by brand
+• Prices from several sources, each with its source and date; the app shows when sources agree or disagree
+• Old prices are marked and never shown as the cheapest
+• Opening hours and gas availability from drivers' reports, when known
+• One tap to navigate with Waze or Google Maps
+• Your own prices, notes and stations, kept on your phone
+• Import of stations from GPX, KML, CSV, JSON or ZIP files
+• Hebrew, Russian and English, light and dark theme
+
+The station list works without internet. The map and price updates need a connection. Prices are updated only when you tap the button.
+
+No accounts, no ads, no tracking.
+
+Where the data comes from
+• Locations, addresses and phones: register of public fuel stations, Israel Ministry of Energy, published at https://data.gov.il
+• Some stations: © OpenStreetMap contributors, https://www.openstreetmap.org/copyright
+• Prices, hours and gas availability: the drivers' community table, https://guzsbhtk.github.io/lpg-stations/, and the Delek website, https://delek.co.il
+
+This is an independent app. It does not represent any government body and is not affiliated with the Ministry of Energy, the station chains, Waze or Google. Prices and hours may be wrong or out of date: call the station before a long drive.

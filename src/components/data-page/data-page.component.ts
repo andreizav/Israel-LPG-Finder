@@ -2,6 +2,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 
 import { I18nService } from '../../services/i18n.service';
+import { platform } from '../../platform/platform';
 import { PwaService } from '../../services/pwa.service';
 import { StationService } from '../../services/station.service';
 import { SOURCE_LINKS } from '../../shared/source-links';
@@ -93,7 +94,7 @@ import { ChainPriceEntry, ImportReport, SourceReport } from '../../types.ts';
           </a>
           <label class="btn btn-main cursor-pointer has-focus-visible:outline-3" [class.opacity-50]="busy()">
             {{ i18n.t(busy() ? 'checking' : 'chooseFile') }}
-            <input type="file" class="sr-only" accept=".gpx,.kml,.csv,.json,.zip" [disabled]="busy()" (change)="check($event)" />
+            <input type="file" class="sr-only" [accept]="platform.store ? '' : '.gpx,.kml,.csv,.json,.zip'" [disabled]="busy()" (change)="check($event)" />
           </label>
         </div>
 
@@ -132,6 +133,10 @@ import { ChainPriceEntry, ImportReport, SourceReport } from '../../types.ts';
         <h2 class="mb-1 font-semibold">{{ i18n.t('sources') }}</h2>
         <p class="text-sm text-muted">{{ i18n.t('sourcesText') }}
           <a class="underline" [href]="links['community']" target="_blank" rel="noopener">תחנות גפ״מ קרובות אלי</a>.</p>
+        <p class="mt-2 text-sm text-muted">{{ i18n.t('disclaimer') }}</p>
+        @if (platform.privacyUrl; as url) {
+          <a class="inline-flex min-h-11 items-center text-sm text-brand underline" [href]="url" target="_blank" rel="noopener">{{ i18n.t('privacy') }}</a>
+        }
       </section>
     </app-page>
   `,
@@ -139,6 +144,8 @@ import { ChainPriceEntry, ImportReport, SourceReport } from '../../types.ts';
 export class DataPageComponent {
   protected readonly i18n = inject(I18nService);
   protected readonly pwa = inject(PwaService);
+  /** Android hides GPX and KML files when it gets a list of types, so the store app shows all of them. */
+  protected readonly platform = platform;
   protected readonly links = SOURCE_LINKS;
   protected readonly chains: readonly ChainPriceEntry['source'][] = ['paz', 'dor-alon'];
   protected readonly chain = signal<ChainPriceEntry['source']>('paz');

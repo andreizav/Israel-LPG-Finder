@@ -1,6 +1,8 @@
 import { inject, Injectable, signal } from '@angular/core';
 import { SwUpdate } from '@angular/service-worker';
 
+import { platform } from '../platform/platform';
+
 /** Chromium only; not part of the standard DOM types. */
 interface InstallPromptEvent extends Event {
   prompt(): Promise<void>;
@@ -15,7 +17,7 @@ export class PwaService {
   private promptEvent: InstallPromptEvent | null = null;
 
   readonly installed = signal(
-    matchMedia('(display-mode: standalone)').matches || ('standalone' in navigator && navigator.standalone === true),
+    platform.store || matchMedia('(display-mode: standalone)').matches || ('standalone' in navigator && navigator.standalone === true),
   );
   /** The browser is ready to show its install window. */
   readonly canInstall = signal(false);

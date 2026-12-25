@@ -1,5 +1,6 @@
 import { computed, effect, Injectable, signal } from '@angular/core';
 
+import { platform } from '../platform/platform';
 import { ageDays } from '../shared/station-utils.ts';
 import { LPGStation, PriceKind } from '../types.ts';
 
@@ -186,6 +187,12 @@ const PHRASES = {
     'Координаты, адреса и телефоны: Минэнерго Израиля, data.gov.il. Часть станций: © участники OpenStreetMap, лицензия ODbL. Цены, часы и наличие газа: сайты сетей и сообщество',
     'Locations, addresses and phones: Israel Ministry of Energy, data.gov.il. Some stations: © OpenStreetMap contributors, ODbL. Prices, hours and gas status: chain websites and the community',
   ],
+  privacy: ['מדיניות פרטיות', 'Политика конфиденциальности', 'Privacy policy'],
+  disclaimer: [
+    'האפליקציה אינה קשורה לממשלה או לרשתות התחנות. המידע ניתן כמות שהוא, כדאי לבדוק בתחנה.',
+    'Приложение не связано с государством и сетями заправок. Данные могут быть неточными, проверяйте на станции.',
+    'This app is not affiliated with the government or the station chains. Data may be wrong, check at the station.',
+  ],
 } as const;
 
 export type Phrase = keyof typeof PHRASES;
@@ -219,7 +226,7 @@ export class I18nService {
   }
 
   t(key: Phrase): string {
-    return PHRASES[key][this.index()];
+    return (platform.phrases[key] ?? PHRASES[key])[this.index()];
   }
 
   /** Error codes come from the server; an unknown one gets the general text. */
