@@ -11,7 +11,7 @@ The bundle is built by `scripts/build-android.sh`; the upload key is outside of 
 | Privacy policy | `https://github.com/andreizav/Israel-LPG-Finder/blob/main/PRIVACY.md` |
 | Ads | No |
 | App access | All functions are available without special access |
-| Content rating | Category "All other app types"; every answer is "No" |
+| Content rating | Category "All other app types"; "Online content" is "Yes" (prices and stations are downloaded), the other 12 answers are "No". Rated for everyone / 3+ |
 | Target audience | 18 and over |
 | Data safety | Approximate location: collected and shared (OpenStreetMap), optional, app functionality, encrypted; nothing else, no accounts |
 | Government app | No |
