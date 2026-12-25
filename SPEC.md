@@ -30,7 +30,7 @@
 - The built-in list (`backend/stations.json`) is loaded on the first start: an app from a store must not open empty. Everything else is still by a tap.
 - One record in the app's private storage (`Preferences`); changes run one at a time. Prices keep only the newest of each source and kind.
 - Price sources are read by a native request. Location is asked for by a tap and is never stored or sent.
-- No analytics, ads or accounts: `PRIVACY.md` and the data safety form promise it.
+- No analytics, ads or accounts: `PRIVACY.md` and the data safety form promise it (the form declares approximate location because of the map tiles).
 
 ## Backlog
 - Login for editing: postponed by the owner (2026-12-25). Anyone who can open the site can edit stations.

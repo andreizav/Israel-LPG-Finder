@@ -13,15 +13,16 @@ The bundle is built by `scripts/build-android.sh`; the upload key is outside of 
 | App access | All functions are available without special access |
 | Content rating | Category "All other app types"; every answer is "No" |
 | Target audience | 18 and over |
-| Data safety | The developer collects no data and shares no data; there are no accounts |
+| Data safety | Approximate location: collected and shared (OpenStreetMap), optional, app functionality, encrypted; nothing else, no accounts |
 | Government app | No |
 | Financial features, health | None |
 | Advertising ID | Not used |
 | Contact | The email of the developer account |
 
-**Why "no data collected":** location stays in memory on the phone, entries stay in the app's storage, there is no server and no
-analytics. Map tiles and price pages are requested from their sites directly; `PRIVACY.md` names them. Changing any of this
-means changing the policy and the data safety form in the same release.
+**Why approximate location is declared:** after a tap on "My location" the map asks OpenStreetMap for the area around the person, and
+Google counts anything that leaves the device, also to a third party. Everything else stays on the phone. Changing any of this
+means changing `PRIVACY.md` and the data safety form in the same release.
 
 **Next version:** raise `versionCode` and `versionName` in `android/app/build.gradle`, run the script, upload the new `.aab`.
-Retake the screenshots when the interface changes: 1080×1920, because the long side may be at most twice the short one.
+The version already in Play is 1 (January 2026), so the next free one is 2. The default language is Hebrew.
+Retake the screenshots when the interface changes: 1080×1920 (10-inch tablet: 2560×1440), because the long side may be at most twice the short one.
