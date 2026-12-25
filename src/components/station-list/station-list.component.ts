@@ -114,10 +114,13 @@ type ViewMode = 'list' | 'map';
         <div class="p-4 space-y-3 h-full overflow-y-auto pb-safe">
           @if (stationService.filteredStations().length === 0) {
             <div class="text-center py-10 text-gray-500">
-              <p class="text-lg">לא נמצאו תחנות תואמות לחיפוש.</p>
-              <button (click)="clearAll()" class="mt-4 text-blue-600 font-medium hover:underline">נקה חיפוש</button>
-              
-
+              @if (stationService.stations().length === 0) {
+                <p class="text-lg">עדיין אין תחנות.</p>
+                <a routerLink="/add" class="mt-4 inline-block text-blue-600 font-medium hover:underline">הוסף תחנה</a>
+              } @else {
+                <p class="text-lg">לא נמצאו תחנות תואמות לחיפוש.</p>
+                <button (click)="clearAll()" class="mt-4 text-blue-600 font-medium hover:underline">נקה חיפוש</button>
+              }
             </div>
           }
 

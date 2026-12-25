@@ -34,7 +34,13 @@ This project is built as a cross-platform mobile application using **Angular** a
     ```
     This command compiles the web assets, syncs them with the Android platform, and opens Android Studio.
 
-3.  **Run in Browser**:
+3.  **Run the backend** (PostgreSQL; `DATABASE_URL` and `SERVEL_DB_SCHEMA` override the local default, see `.env.example`):
+    ```bash
+    cd backend && pip install -r requirements.txt && uvicorn main:app --port 8000
+    python seed.py   # optional: loads stations.json, never deletes anything
+    ```
+
+4.  **Run in Browser**:
     ```bash
     ng serve
     ```

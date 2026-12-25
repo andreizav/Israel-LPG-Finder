@@ -1,7 +1,7 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, JSONResponse
 import contextlib
 import os
 
@@ -39,4 +39,7 @@ if os.path.exists("static"):
 
     @app.exception_handler(404)
     async def not_found_handler(request, exc):
+        # Unknown pages open the app; a missing API resource must stay a 404 for the client.
+        if request.url.path.startswith("/api/"):
+            return JSONResponse({"detail": exc.detail}, status_code=404)
         return FileResponse("static/index.html")
