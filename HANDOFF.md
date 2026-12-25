@@ -16,7 +16,7 @@ Compact disk sync between **Antigravity IDE** and **Claude Code**. Keep under 40
 
 ## Notes
 - **Play Console:** the app exists since January 2026 (draft, internal test of version 1, developer account `andrei.zav`, personal). Its upload key (`29:E3:77:EB:…`) was not found; this Mac was set up in September 2026, so it was made elsewhere. The new key is in `~/Documents/lpg-finder-play/key/`, never in Git; `upload-certificate.pem` beside it is for the reset request.
-- Filled in the console on 2026-12-25, nothing sent for review: privacy, access, ads, audience, data safety, government, finance, health, advertising ID, category, store listing, age rating (everyone / 3+). The contact email is published. Closed testing is unlocked: use the track `alfa` (Israel).
+- Filled in the console on 2026-12-25, nothing sent for review: privacy, access, ads, audience, data safety, government, finance, health, advertising ID, category, store listing, age rating (everyone / 3+). The contact email is published. Closed testing is unlocked: use the track `alfa` (Israel). Its tester list has 16 people (minimum 12). On 2026-12-25 the owner agreed to send this closed test for review as soon as the new key works; production needs a new question.
 - No login for now: owner's decision. The NUC database is the only copy of the web version's data; back up `GET /api/stations` before bulk edits (`~/Documents/lpg-finder-backup`).
 - myLPG.eu forbids automated copying: the owner downloads the file by hand and loads it on the "Data" page.
 - Phone access in the LAN: the NUC user service `announce-israel-lpg-finder` runs `deploy/announce-name.py`. The phone also needs the `mkcert` root certificate; not yet confirmed.
