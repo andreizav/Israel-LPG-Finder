@@ -17,6 +17,7 @@ Compact disk sync between **Antigravity IDE** and **Claude Code**. Keep under 40
 - No login for now: owner's decision. The Mac copy in Servel is stopped (it could not reach its database); the NUC is the real one.
 - The NUC database is the only copy of user data; back up `GET /api/stations` before bulk edits (`~/Documents/lpg-finder-backup`).
 - myLPG.eu forbids automated copying: the owner downloads the file by hand and loads it on the "Data" page.
+- Phone access in the LAN: the NUC user service `announce-israel-lpg-finder` runs `deploy/announce-name.py` (copy in `~/.local/bin`), so the site name resolves through mDNS. The phone also needs the `mkcert` root certificate; not yet confirmed on the owner's phone.
 
 ## Next Atomic Step
 - Owner decides: automatic daily refresh (needs consent by `Action-First`), removing misplaced imported points. In January type the new Paz and Dor Alon prices.
