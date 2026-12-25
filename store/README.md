@@ -19,10 +19,14 @@ The bundle is built by `scripts/build-android.sh`; the upload key is outside of 
 | Advertising ID | Not used |
 | AI label | Icon and banner: yes (drawn by an AI tool); screenshots: no (taken from the real app) |
 | Contact | The email of the developer account |
+| Link for messages | `https://andreizav.github.io/lpg/` opens the installed app; without the app it is a page with an install button |
 
 **Why approximate location is declared:** after a tap on "My location" the map asks OpenStreetMap for the area around the person, and
 Google counts anything that leaves the device, also to a third party. Everything else stays on the phone. Changing any of this
 means changing `PRIVACY.md` and the data safety form in the same release.
+
+**Link for messages:** the page and `.well-known/assetlinks.json` are in the public repository `andreizav.github.io`. The file lists the
+Google Play signing key and the upload key; if either changes, change the file too, or the link opens the browser instead of the app.
 
 **Next version:** raise `versionCode` and `versionName` in `android/app/build.gradle`, run the script, upload the new `.aab`.
 The version already in Play is 1 (January 2026), so the next free one is 2. The default language is Hebrew.

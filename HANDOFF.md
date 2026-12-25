@@ -4,6 +4,7 @@ Compact disk sync between **Antigravity IDE** and **Claude Code**. Keep under 40
 ## Completed (`main`)
 - Runs on Servel (NUC): the backend reads `DATABASE_URL` and `SERVEL_DB_SCHEMA` (schema `israel_lpg_finder`), creates its table on start and adds missing columns.
 - 2026-12-25 **Google Play:** the owner asked to publish the app, so Android is back from the archive (`android/`, Capacitor 9, target SDK 37). It has no server: `src/offline/` repeats the backend rules on the phone. Listing texts (he/ru/en), graphics, screenshots and Console answers are in `store/`, the policy in `PRIVACY.md`.
+- 2026-12-25 **link for messages:** `https://andreizav.github.io/lpg/` opens the installed app at once (Android App Links; repository `andreizav.github.io`, details in `store/README.md`). Bundle `1.0.1` was rebuilt with it. Checked on the emulator with the upload key; check it once more on a phone with the copy from Google Play.
 - 2026-12-25 **data:** 69 stations; 56 have exact points, 55 of them from the Ministry of Energy register. Bundled prices are the old ones (January 2026 or earlier).
 - 2026-12-25 **backend:** file import (GPX/KML/CSV/JSON/ZIP) with preview, built-in list by button, safe rename, input checks, no CORS.
 - 2026-12-25 **PWA:** service worker, install button, offline list with its date, update prompt.

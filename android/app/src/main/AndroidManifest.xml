@@ -30,6 +30,16 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
 
+            <!-- The link for messages: opens the app at once. The page and assetlinks.json are in the repository andreizav.github.io. -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" />
+                <data android:host="andreizav.github.io" />
+                <data android:pathPrefix="/lpg" />
+            </intent-filter>
+
         </activity>
 
         <provider
