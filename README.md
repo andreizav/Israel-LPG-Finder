@@ -14,6 +14,7 @@
 
 -   `backend/stations.json`: 69 known LPG stations. `location_verified: false` marks an approximate point.
 -   `backend/fuel_registry.json`: all public fuel stations from the Israel Ministry of Energy ([data.gov.il](https://data.gov.il)). It does not say who sells LPG; it supplies coordinates, addresses and phones.
+-   `src/shared/chain-prices.ts`: official monthly price lists of Paz, Delek and Dor Alon, shown as "chain price list" when a station has no price of its own from the last 90 days. Update by hand; hidden after 45 days.
 -   Some LPG stations come from OpenStreetMap, © OpenStreetMap contributors, [ODbL](https://www.openstreetmap.org/copyright).
 -   myLPG.eu has fresher prices, but its terms allow personal use only: do not scrape it or commit its data. Download the file by hand and load it in the app.
 

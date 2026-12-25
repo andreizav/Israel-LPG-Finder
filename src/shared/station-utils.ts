@@ -1,4 +1,5 @@
 import type { LPGStation, Point } from '../types.ts';
+import { CHAIN_PRICES } from './chain-prices.ts';
 
 export type SortMode = 'near' | 'price' | 'city';
 
@@ -33,6 +34,37 @@ export function hasFreshPrice(station: LPGStation, now: Date): boolean {
   return age !== null && age <= FRESH_PRICE_DAYS;
 }
 
+/** Chains publish monthly; after this the list says nothing about today. */
+const CHAIN_PRICE_DAYS = 45;
+const EILAT_LAT = 29.7;
+
+export interface ShownPrice {
+  value: number;
+  /** `station`: recent, seen at the pump; `list`/`max`: price list of the chain; `old`: at the pump long ago. */
+  kind: 'station' | 'list' | 'max' | 'old';
+  /** DD.MM.YYYY */
+  date: string | null;
+  source?: string;
+}
+
+/** The most useful price known today. */
+export function shownPrice(station: LPGStation, now: Date): ShownPrice | null {
+  const own = station.price_ils;
+  const date = station.last_updated ?? null;
+  if (own && hasFreshPrice(station, now)) return { value: own, kind: 'station', date };
+  // The register number proves the chain; other brands were typed in by people.
+  const chain = station.station_number ? CHAIN_PRICES[station.brand] : undefined;
+  if (chain && now.getTime() - parseDate(chain.date)!.getTime() < CHAIN_PRICE_DAYS * DAY) {
+    const value = station.lat < EILAT_LAT ? chain.eilat : chain.price;
+    if (value) return { value, kind: chain.kind, date: chain.date, source: chain.source };
+  }
+  return own ? { value: own, kind: 'old', date } : null;
+}
+
+export function priceText(price: ShownPrice): string {
+  return { station: '', old: '', list: '≈ ', max: '≤ ' }[price.kind] + price.value.toFixed(2);
+}
+
 const COPY_AFTER = 10 * 60_000;
 
 /** The service worker keeps the original `Date` header, so an old one means a stored reply. */
@@ -63,12 +95,16 @@ export function matchesQuery(station: LPGStation, query: string): boolean {
 export function sortStations(stations: LPGStation[], mode: SortMode, me: Point | null, now: Date): LPGStation[] {
   const byCity = (a: LPGStation, b: LPGStation) =>
     (a.city_he || '\uffff').localeCompare(b.city_he || '\uffff', 'he') || a.name.localeCompare(b.name, 'he');
-  // An old price says little, so every fresh one goes first.
-  const priceRank = (s: LPGStation) => (!s.price_ils ? 2 : hasFreshPrice(s, now) ? 0 : 1);
+  // An old price says little, so every current one goes first.
+  const prices = new Map(mode === 'price' ? stations.map((s) => [s, shownPrice(s, now)]) : []);
+  const priceRank = (s: LPGStation) => {
+    const price = prices.get(s);
+    return !price ? 2 : price.kind === 'old' ? 1 : 0;
+  };
   return [...stations].sort((a, b) => {
     if (mode === 'near' && me) return distanceKm(me, a) - distanceKm(me, b);
     if (mode === 'price') {
-      return priceRank(a) - priceRank(b) || (a.price_ils ?? 0) - (b.price_ils ?? 0) || byCity(a, b);
+      return priceRank(a) - priceRank(b) || (prices.get(a)?.value ?? 0) - (prices.get(b)?.value ?? 0) || byCity(a, b);
     }
     return byCity(a, b);
   });

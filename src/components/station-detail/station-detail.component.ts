@@ -6,7 +6,7 @@ import { LocationService } from '../../services/location.service';
 import { StationService } from '../../services/station.service';
 import { IconComponent } from '../../shared/icon.component';
 import { PageComponent } from '../../shared/page.component';
-import { distanceKm, googleLink, hasFreshPrice, wazeLink } from '../../shared/station-utils.ts';
+import { distanceKm, googleLink, priceText, shownPrice, wazeLink } from '../../shared/station-utils.ts';
 import { LPGStation } from '../../types.ts';
 
 @Component({
@@ -25,15 +25,26 @@ import { LPGStation } from '../../types.ts';
             {{ i18n.brandName(s.brand) }} · <bdi>{{ i18n.cityName(s) }}</bdi>
             @if (distance(); as d) { · {{ d }} }
           </p>
-          @if (s.price_ils) {
-            <p class="mt-3 text-4xl font-semibold" [class.text-brand]="fresh()" [class.text-muted]="!fresh()">
-              <bdi>{{ s.price_ils.toFixed(2) }} ₪</bdi>
+          @if (price(); as p) {
+            <p class="mt-3 text-4xl font-semibold" [class.text-brand]="p.kind === 'station'" [class.text-muted]="p.kind === 'old'">
+              <bdi>{{ text(p) }} ₪</bdi>
               <span class="text-base font-normal text-muted">{{ i18n.t('perLitre') }}</span>
             </p>
-            @if (s.last_updated) {
+            @if (p.source) {
               <p class="mt-1 text-sm text-muted">
-                {{ i18n.t('priceDate') }} {{ s.last_updated }}
-                @if (!fresh()) { · <span class="font-medium text-warn">{{ i18n.t('oldPrice') }}</span> }
+                <a class="text-brand underline" [href]="p.source" target="_blank" rel="noopener">{{
+                  i18n.t(p.kind === 'max' ? 'chainMax' : 'chainList') }}</a>, {{ p.date }}. {{ i18n.t('chainHint') }}
+              </p>
+              @if (s.price_ils) {
+                <p class="mt-1 text-sm text-muted">
+                  {{ i18n.t('lastSeen') }}: <bdi>{{ s.price_ils.toFixed(2) }} ₪</bdi>
+                  @if (s.last_updated) { ({{ s.last_updated }}) }
+                </p>
+              }
+            } @else if (p.date) {
+              <p class="mt-1 text-sm text-muted">
+                {{ i18n.t('priceDate') }} {{ p.date }}
+                @if (p.kind === 'old') { · <span class="font-medium text-warn">{{ i18n.t('oldPrice') }}</span> }
               </p>
             }
           } @else {
@@ -110,9 +121,10 @@ export class StationDetailComponent {
   protected readonly result = signal<'saved' | 'saveFailed' | null>(null);
   protected readonly waze = wazeLink;
   protected readonly google = googleLink;
-  protected readonly fresh = computed(() => {
+  protected readonly text = priceText;
+  protected readonly price = computed(() => {
     const station = this.station();
-    return !!station && hasFreshPrice(station, new Date());
+    return station ? shownPrice(station, new Date()) : null;
   });
   protected readonly distance = computed(() => {
     const me = this.location.position();

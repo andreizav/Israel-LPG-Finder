@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import type { LPGStation } from '../types.ts';
-import { distanceKm, formatDate, hasFreshPrice, matchesQuery, parseDate, savedCopyDate, sortStations } from './station-utils.ts';
+import { distanceKm, formatDate, hasFreshPrice, matchesQuery, parseDate, savedCopyDate, shownPrice, sortStations } from './station-utils.ts';
 
 const now = new Date(2026, 11, 25);
 const station = (name: string, more: Partial<LPGStation> = {}): LPGStation => ({
@@ -50,4 +50,19 @@ test('only an old reply counts as a saved copy', () => {
   assert.equal(savedCopyDate(null, now), null);
   const old = new Date(now.getTime() - 3_600_000);
   assert.equal(savedCopyDate(old.toUTCString(), now)?.getTime(), old.getTime());
+});
+
+test('chain price fills in for an old one, never for a fresh one', () => {
+  const old = { price_ils: 3, last_updated: '01.01.2026', station_number: 1 };
+  assert.deepEqual([shownPrice(station('a', old), now)?.kind, shownPrice(station('a', old), now)?.value], ['list', 4.53]);
+  assert.equal(shownPrice(station('a', { ...old, last_updated: '20.12.2026' }), now)?.kind, 'station');
+  assert.equal(shownPrice(station('a', { ...old, station_number: null }), now)?.kind, 'old');
+  assert.equal(shownPrice(station('a', { ...old, brand: 'Ten' }), now)?.kind, 'old');
+  assert.equal(shownPrice(station('a', { station_number: 1 }), new Date(2027, 2, 1)), null);
+});
+
+test('Eilat has its own price or none', () => {
+  const eilat = { lat: 29.57, station_number: 1 };
+  assert.equal(shownPrice(station('a', { ...eilat, brand: 'Dor Alon' }), now)?.value, 4.76);
+  assert.equal(shownPrice(station('a', eilat), now), null);
 });

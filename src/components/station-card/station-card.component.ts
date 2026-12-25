@@ -4,7 +4,7 @@ import { RouterLink } from '@angular/router';
 import { I18nService } from '../../services/i18n.service';
 import { LocationService } from '../../services/location.service';
 import { IconComponent } from '../../shared/icon.component';
-import { distanceKm, hasFreshPrice, wazeLink } from '../../shared/station-utils.ts';
+import { distanceKm, priceText, shownPrice, wazeLink } from '../../shared/station-utils.ts';
 import { LPGStation } from '../../types.ts';
 
 @Component({
@@ -26,11 +26,13 @@ import { LPGStation } from '../../types.ts';
           <bdi>{{ i18n.cityName(s) }}</bdi>
         </p>
         <p class="mt-2">
-          @if (s.price_ils) {
-            <span class="text-lg font-semibold" [class.text-brand]="fresh()" [class.text-muted]="!fresh()">
-              <bdi>{{ s.price_ils.toFixed(2) }} ₪</bdi>
+          @if (price(); as p) {
+            <span class="text-lg font-semibold" [class.text-brand]="p.kind === 'station'" [class.text-muted]="p.kind === 'old'">
+              <bdi>{{ text(p) }} ₪</bdi>
             </span>
-            <span class="ms-1.5 text-sm text-muted">{{ i18n.priceAge(s) }}</span>
+            <span class="ms-1.5 text-sm text-muted">
+              {{ p.kind === 'list' || p.kind === 'max' ? i18n.t('chainList') : i18n.priceAge(s) }}
+            </span>
           } @else {
             <span class="text-sm text-muted">{{ i18n.t('noPrice') }}</span>
           }
@@ -52,7 +54,8 @@ export class StationCardComponent {
   readonly station = input.required<LPGStation>();
   protected readonly i18n = inject(I18nService);
   private readonly location = inject(LocationService);
-  protected readonly fresh = computed(() => hasFreshPrice(this.station(), new Date()));
+  protected readonly price = computed(() => shownPrice(this.station(), new Date()));
+  protected readonly text = priceText;
   protected readonly waze = computed(() => wazeLink(this.station()));
   protected readonly distance = computed(() => {
     const me = this.location.position();
