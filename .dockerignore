@@ -2,7 +2,7 @@ node_modules
 dist
 .angular
 .git
-android
+archive
 **/__pycache__
 **/.venv
 .env*

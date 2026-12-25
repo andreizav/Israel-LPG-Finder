@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import type { LPGStation } from '../types.ts';
-import { distanceKm, formatDate, hasFreshPrice, matchesQuery, parseDate, sortStations } from './station-utils.ts';
+import { distanceKm, formatDate, hasFreshPrice, matchesQuery, parseDate, savedCopyDate, sortStations } from './station-utils.ts';
 
 const now = new Date(2026, 11, 25);
 const station = (name: string, more: Partial<LPGStation> = {}): LPGStation => ({
@@ -43,4 +43,11 @@ test('fresh prices come before cheaper old ones, unknown prices last', () => {
 test('nearest first', () => {
   const list = [station('far', { lat: 33 }), station('close', { lat: 32.1 })];
   assert.equal(sortStations(list, 'near', { lat: 32, lng: 34.8 }, now)[0].name, 'close');
+});
+
+test('only an old reply counts as a saved copy', () => {
+  assert.equal(savedCopyDate(new Date(now.getTime() - 60_000).toUTCString(), now), null);
+  assert.equal(savedCopyDate(null, now), null);
+  const old = new Date(now.getTime() - 3_600_000);
+  assert.equal(savedCopyDate(old.toUTCString(), now)?.getTime(), old.getTime());
 });

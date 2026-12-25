@@ -3,7 +3,7 @@ import { computed, inject, Injectable, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 
 import { environment } from '../environments/environment';
-import { matchesQuery, SortMode, sortStations } from '../shared/station-utils.ts';
+import { matchesQuery, savedCopyDate, SortMode, sortStations } from '../shared/station-utils.ts';
 import { ImportReport, LPGStation } from '../types.ts';
 import { LocationService } from './location.service';
 
@@ -15,6 +15,9 @@ export class StationService {
 
   readonly stations = signal<LPGStation[]>([]);
   readonly state = signal<'loading' | 'ready' | 'failed'>('loading');
+
+  /** Set when the server did not answer and the list comes from this device. */
+  readonly copyFrom = signal<Date | null>(null);
 
   // Kept here, so that the list looks the same after a visit to a station page.
   readonly query = signal('');
@@ -34,12 +37,21 @@ export class StationService {
 
   constructor() {
     void this.load();
+    // On the very first visit the list arrives before the service worker, so it is not stored yet.
+    const worker = navigator.serviceWorker;
+    if (worker && !worker.controller) {
+      worker.addEventListener('controllerchange', () => void this.load(), { once: true });
+    }
+    // Back in range of the server: replace the saved copy.
+    addEventListener('online', () => void this.load());
   }
 
   async load(): Promise<void> {
     if (!this.stations().length) this.state.set('loading');
     try {
-      this.stations.set(await firstValueFrom(this.http.get<LPGStation[]>(this.url)));
+      const reply = await firstValueFrom(this.http.get<LPGStation[]>(this.url, { observe: 'response' }));
+      this.stations.set(reply.body ?? []);
+      this.copyFrom.set(savedCopyDate(reply.headers.get('Date'), new Date()));
       this.state.set('ready');
     } catch (error) {
       console.error('Stations request failed', error);

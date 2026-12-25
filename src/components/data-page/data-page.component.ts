@@ -2,6 +2,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 
 import { I18nService } from '../../services/i18n.service';
+import { PwaService } from '../../services/pwa.service';
 import { StationService } from '../../services/station.service';
 import { PageComponent } from '../../shared/page.component';
 import { ImportReport } from '../../types.ts';
@@ -12,6 +13,18 @@ import { ImportReport } from '../../types.ts';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <app-page [heading]="i18n.t('data')">
+      @if (!pwa.installed()) {
+        <section class="panel space-y-3">
+          <h2 class="text-lg font-semibold">{{ i18n.t('install') }}</h2>
+          <p class="text-muted">{{ i18n.t('installHint') }}</p>
+          @if (pwa.canInstall()) {
+            <button type="button" class="btn btn-main" (click)="pwa.install()">{{ i18n.t('install') }}</button>
+          } @else {
+            <p class="text-sm text-muted">{{ i18n.t('installManual') }}</p>
+          }
+        </section>
+      }
+
       <section class="panel space-y-3">
         <h2 class="text-lg font-semibold">{{ i18n.t('importTitle') }}</h2>
         <p class="text-muted">{{ i18n.t('importHint') }}</p>
@@ -64,6 +77,7 @@ import { ImportReport } from '../../types.ts';
 })
 export class DataPageComponent {
   protected readonly i18n = inject(I18nService);
+  protected readonly pwa = inject(PwaService);
   private readonly stations = inject(StationService);
   protected readonly busy = signal(false);
   protected readonly report = signal<ImportReport | null>(null);

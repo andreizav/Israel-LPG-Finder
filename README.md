@@ -1,6 +1,6 @@
 # Israel LPG Finder
 
-**Israel LPG Finder** is a comprehensive mobile application designed to help drivers locate LPG (Autogas) stations across Israel. Built with performance and ease of use in mind, it allows users to find the nearest stations, compare real-time prices, and navigate directly via Waze.
+**Israel LPG Finder** is an installable web app (PWA) that helps drivers locate LPG (Autogas) stations across Israel. Built with performance and ease of use in mind, it allows users to find the nearest stations, compare real-time prices, and navigate directly via Waze.
 
 ## Features
 
@@ -17,16 +17,18 @@
 -   Some LPG stations come from OpenStreetMap, © OpenStreetMap contributors, [ODbL](https://www.openstreetmap.org/copyright).
 -   myLPG.eu has fresher prices, but its terms allow personal use only: do not scrape it or commit its data. Download the file by hand and load it in the app.
 
-## Mobile Application
+## Installable app (PWA)
 
-This project is built as a cross-platform mobile application using **Angular** and **Capacitor**. It is optimized for Android devices and available for local deployment.
+The site installs to the home screen and works without a connection: the service worker keeps the app, the last station list and the map tiles already seen. A saved list is marked with its date, and a new version offers an "Update" button. Changes need the server.
+
+Browsers allow this only over HTTPS with a trusted certificate (or on `localhost`), so a phone must trust the home server's `mkcert` root certificate.
+
+The former Android shell is kept in `archive/` and is not built.
 
 ### Tech Stack
 
--   **Frontend**: Angular (Latest)
--   **Mobile Runtime**: Capacitor 8
--   **Styling**: TailwindCSS
--   **Maps**: Leaflet
+-   **Frontend**: Angular 21, Angular service worker, Tailwind CSS 4, Leaflet
+-   **Backend**: FastAPI, PostgreSQL
 
 ## Getting Started
 
@@ -35,11 +37,7 @@ This project is built as a cross-platform mobile application using **Angular** a
     npm install
     ```
 
-2.  **Build for Android**:
-    ```bash
-    npm run build:mobile
-    ```
-    This command compiles the web assets, syncs them with the Android platform, and opens Android Studio.
+2.  **Build**: `npm run build`
 
 3.  **Run the backend** (PostgreSQL; `DATABASE_URL` and `SERVEL_DB_SCHEMA` override the local default, see `.env.example`):
     ```bash

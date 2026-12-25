@@ -1,7 +1,8 @@
 import { provideHttpClient } from '@angular/common/http';
-import { provideZonelessChangeDetection } from '@angular/core';
+import { isDevMode, provideZonelessChangeDetection } from '@angular/core';
 import { bootstrapApplication } from '@angular/platform-browser';
 import { provideRouter, withComponentInputBinding, withHashLocation } from '@angular/router';
+import { provideServiceWorker } from '@angular/service-worker';
 
 import { AppComponent } from './app.component';
 import { routes } from './app.routes';
@@ -11,5 +12,6 @@ bootstrapApplication(AppComponent, {
     provideZonelessChangeDetection(),
     provideRouter(routes, withHashLocation(), withComponentInputBinding()),
     provideHttpClient(),
+    provideServiceWorker('ngsw-worker.js', { enabled: !isDevMode() }),
   ],
 }).catch((error) => console.error(error));

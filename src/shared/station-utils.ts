@@ -33,6 +33,14 @@ export function hasFreshPrice(station: LPGStation, now: Date): boolean {
   return age !== null && age <= FRESH_PRICE_DAYS;
 }
 
+const COPY_AFTER = 10 * 60_000;
+
+/** The service worker keeps the original `Date` header, so an old one means a stored reply. */
+export function savedCopyDate(header: string | null, now: Date): Date | null {
+  const date = new Date(header ?? '');
+  return now.getTime() - date.getTime() > COPY_AFTER ? date : null;
+}
+
 /** Quotes and dashes differ between sources: `ג׳ת`, `ג'ת` and `גת` are one search. */
 export function normalize(text: string): string {
   return text

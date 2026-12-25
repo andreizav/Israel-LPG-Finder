@@ -88,6 +88,20 @@ const PHRASES = {
   removeAsk: ['למחוק את התחנה לצמיתות?', 'Удалить станцию навсегда?', 'Delete this station for good?'],
   removeYes: ['כן, למחוק', 'Да, удалить', 'Yes, delete'],
   cancel: ['ביטול', 'Отмена', 'Cancel'],
+  savedCopy: ['אין קשר לשרת. רשימה שמורה מ־', 'Нет связи с сервером. Сохранённый список от', 'No connection to the server. Saved list from'],
+  updateReady: ['גרסה חדשה מוכנה', 'Готова новая версия', 'A new version is ready'],
+  updateNow: ['עדכון', 'Обновить', 'Update'],
+  install: ['התקנת האפליקציה', 'Установить приложение', 'Install the app'],
+  installHint: [
+    'אייקון במסך הבית, והרשימה נפתחת גם בלי חיבור לאינטרנט.',
+    'Иконка на главном экране, а список открывается и без интернета.',
+    'An icon on the home screen, and the list opens without internet.',
+  ],
+  installManual: [
+    'אם אין כפתור: ב־Safari בחרו ״שיתוף״ ← ״הוספה למסך הבית״, ובדפדפן אחר ״התקנה״ בתפריט.',
+    'Если кнопки нет: в Safari нажмите «Поделиться» → «На экран „Домой“», в другом браузере найдите «Установить» в меню.',
+    'No button? In Safari choose Share → Add to Home Screen; in another browser look for Install in the menu.',
+  ],
   importTitle: ['עדכון מקובץ', 'Обновить из файла', 'Update from a file'],
   importHint: [
     'אפשר לטעון GPX, KML, CSV, JSON או ZIP. תחנות קיימות יתעדכנו, חדשות יתווספו, ושום דבר לא יימחק.',
@@ -188,6 +202,10 @@ export class I18nService {
 
   distance(km: number): string {
     return `${km < 10 ? km.toFixed(1) : Math.round(km)} ${this.t('km')}`;
+  }
+
+  dateTime(date: Date): string {
+    return new Intl.DateTimeFormat(this.lang(), { dateStyle: 'short', timeStyle: 'short' }).format(date);
   }
 
   priceAge(station: LPGStation): string {

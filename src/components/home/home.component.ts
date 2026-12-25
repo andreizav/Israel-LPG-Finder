@@ -3,6 +3,7 @@ import { RouterLink } from '@angular/router';
 
 import { I18nService, Lang } from '../../services/i18n.service';
 import { LocationService } from '../../services/location.service';
+import { PwaService } from '../../services/pwa.service';
 import { StationService } from '../../services/station.service';
 import { IconComponent } from '../../shared/icon.component';
 import { SortMode } from '../../shared/station-utils.ts';
@@ -62,6 +63,17 @@ import { StationMapComponent } from '../station-map/station-map.component';
         </div>
         @if (location.failed()) {
           <p class="text-sm text-warn" role="alert">{{ i18n.t('locateFailed') }}</p>
+        }
+        @if (stations.copyFrom(); as date) {
+          <p class="text-sm text-warn" role="status">{{ i18n.t('savedCopy') }} <bdi>{{ i18n.dateTime(date) }}</bdi></p>
+        }
+        @if (pwa.canInstall() && !pwa.dismissed()) {
+          <div class="flex items-center gap-1">
+            <button type="button" class="btn btn-soft flex-1" (click)="pwa.install()">{{ i18n.t('install') }}</button>
+            <button type="button" class="btn-icon" (click)="pwa.dismiss()" [attr.aria-label]="i18n.t('close')">
+              <app-icon name="close" />
+            </button>
+          </div>
         }
       </header>
 
@@ -142,6 +154,7 @@ export class HomeComponent {
   protected readonly i18n = inject(I18nService);
   protected readonly stations = inject(StationService);
   protected readonly location = inject(LocationService);
+  protected readonly pwa = inject(PwaService);
 
   protected readonly sorts: SortMode[] = ['near', 'price', 'city'];
   protected readonly loadingList = signal(false);
