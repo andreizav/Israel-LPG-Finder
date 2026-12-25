@@ -11,7 +11,7 @@ Compact disk sync between **Antigravity IDE** and **Claude Code**. Keep under 40
 - 2026-12-25 **UI:** list + map, distance/price/city sort, Hebrew/Russian/English, dark theme, station editing. The map opened after the list now shows all stations (it used to open at a random place).
 
 ## Verification
-- `npm test` (31), both `ng build` variants, Android lint without errors. On live source data the phone logic gives the same 125 stations and prices as the Python backend.
+- `npm test` (31), backend `pytest` (23), both `ng build` variants, Android lint without errors. On live source data the phone logic gives the same 125 stations and prices as the Python backend.
 - The signed release build was checked on an Android 17 emulator: first start, price update, location, map, station page, Waze link, Back, file import, restart without a network. Not checked on a real phone.
 
 ## Notes
@@ -20,7 +20,7 @@ Compact disk sync between **Antigravity IDE** and **Claude Code**. Keep under 40
 - No login for now: owner's decision. The NUC database is the only copy of the web version's data; back up `GET /api/stations` before bulk edits (`~/Documents/lpg-finder-backup`).
 - myLPG.eu forbids automated copying: the owner downloads the file by hand and loads it on the "Data" page.
 - Phone access in the LAN: the NUC user service `announce-israel-lpg-finder` runs `deploy/announce-name.py`. The phone also needs the `mkcert` root certificate; not yet confirmed.
-- The NUC still runs the version before the Google Play work; the web app changed in the map fix, a disclaimer and the install icons (the old PNG files had stray text on them).
+- The NUC runs the current web version since 2026-12-25 evening (map fix, disclaimer, clean install icons). Data unchanged: 127 stations, copy in `~/Documents/lpg-finder-backup/stations-2026-12-25-evening.json`.
 
 ## Next Atomic Step
 - Google Play: the upload key reset is requested, the new key works from 27 Dec 2026 17:40; then upload `1.0.1` (version code 2) and a closed test with 12 testers for 14 days. Ask the author of the community table whether a public app may read it.
