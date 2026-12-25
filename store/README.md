@@ -17,6 +17,7 @@ The bundle is built by `scripts/build-android.sh`; the upload key is outside of 
 | Government app | No |
 | Financial features, health | None |
 | Advertising ID | Not used |
+| AI label | Icon and banner: yes (drawn by an AI tool); screenshots: no (taken from the real app) |
 | Contact | The email of the developer account |
 
 **Why approximate location is declared:** after a tap on "My location" the map asks OpenStreetMap for the area around the person, and

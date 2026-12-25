@@ -16,12 +16,12 @@ Compact disk sync between **Antigravity IDE** and **Claude Code**. Keep under 40
 
 ## Notes
 - **Play Console:** the app exists since January 2026 (draft, internal test of version 1, developer account `andrei.zav`, personal). Its upload key (`29:E3:77:EB:…`) was not found; this Mac was set up in September 2026, so it was made elsewhere. The new key is in `~/Documents/lpg-finder-play/key/`, never in Git; `upload-certificate.pem` beside it is for the reset request.
-- Filled in the console on 2026-12-25, nothing sent for review: privacy, access, ads, audience, data safety, government, finance, health, advertising ID, category, store listing, age rating (everyone / 3+). The contact email is published.
+- Filled in the console on 2026-12-25, nothing sent for review: privacy, access, ads, audience, data safety, government, finance, health, advertising ID, category, store listing, age rating (everyone / 3+). The contact email is published. Closed testing is unlocked: use the track `alfa` (Israel).
 - No login for now: owner's decision. The NUC database is the only copy of the web version's data; back up `GET /api/stations` before bulk edits (`~/Documents/lpg-finder-backup`).
 - myLPG.eu forbids automated copying: the owner downloads the file by hand and loads it on the "Data" page.
 - Phone access in the LAN: the NUC user service `announce-israel-lpg-finder` runs `deploy/announce-name.py`. The phone also needs the `mkcert` root certificate; not yet confirmed.
-- The NUC still runs the version before the Google Play work; the web app changed only in the map fix and a disclaimer.
+- The NUC still runs the version before the Google Play work; the web app changed in the map fix, a disclaimer and the install icons (the old PNG files had stray text on them).
 
 ## Next Atomic Step
-- Google Play: the owner agreed to an upload key reset and must attach `upload-certificate.pem` by hand (browser tools refuse `.pem`); after Google activates the key, upload `1.0.1` (version code 2) and a closed test with 12 testers for 14 days. Ask the author of the community table whether a public app may read it.
+- Google Play: the upload key reset is requested, the new key works from 27 Dec 2026 17:40; then upload `1.0.1` (version code 2) and a closed test with 12 testers for 14 days. Ask the author of the community table whether a public app may read it.
 - Owner decides: automatic daily refresh (needs consent by `Action-First`), removing misplaced imported points. In January type the new Paz and Dor Alon prices.
